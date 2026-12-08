@@ -1,12 +1,27 @@
 package config
 
-import "github.com/spf13/viper"
+import (
+	"strconv"
+
+	"github.com/spf13/viper"
+)
 
 type ServerConfig struct {
 	Port int    `mapstructure:"port"`
 	Mode string `mapstructure:"mode"`
 }
 
+type MysqlConfig struct {
+	LogLevel string `mapstructure:"log_level"`
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	Database string `mapstructure:"database"`
+	Charset  string `mapstructure:"charset"`
+	MaxIdleConns int    `mapstructure:"max_idle_conns"` // 空闲连接池上限
+	MaxOpenConns int    `mapstructure:"max_open_conns"` // 最大打开连接数
+}
 type LogConfig struct {
 	Level    string `mapstructure:"level"`
 	Encoding string `mapstructure:"encoding"`
@@ -15,6 +30,7 @@ type LogConfig struct {
 type Config struct {
 	Server ServerConfig `mapstructure:"server"`
 	Log    LogConfig    `mapstructure:"log"`
+	Mysql  MysqlConfig  `mapstructure:"mysql"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -44,4 +60,14 @@ func LoadConfig(path string) (*Config, error) {
 // 为什么不用 yaml:"port"？
 // 因为 Viper 不只读 yaml，还可能叠环境变量等；统一用 mapstructure 更合适。你项目里 Viper + 这个 tag，就是标准写法。
 
-// 一句话：mapstructure tag = 告诉 Unmarshal「配置键名对应结构体哪个字段」。
+// DSN 拼接 GORM MySQL DSN（parseTime 让 DATETIME 自动映射 time.Time，
+// loc=Local 保证时区正确）
+func (m *MysqlConfig) DSN() string {
+	return m.Username + ":" + m.Password +
+		"@tcp(" + m.Host + ":" + itoa(m.Port) + ")/" + m.Database +
+		"?charset=" + m.Charset + "&parseTime=True&loc=Local"
+}
+
+func itoa(n int) string {
+	return strconv.Itoa(n)
+}

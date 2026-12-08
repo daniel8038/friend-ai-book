@@ -2,6 +2,7 @@ package main
 
 import (
 	"book/internal/config"
+	"book/internal/initialize"
 	"book/internal/middleware"
 	"book/internal/pkg/logger"
 	"log"
@@ -17,7 +18,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("加载配置文件失败: %v", err)
 	}
-
+	// 初始化数据库main
+	_, err = initialize.InitDB(&cfg.Mysql)
+	if err != nil {
+		log.Fatalf("初始化数据库失败: %v", err)
+	}
+	// 初始化日志
 	applogger := logger.InitLogger(cfg)
 	// 启动gin 增加中间件 控制错误main
 	r := gin.New()
