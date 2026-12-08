@@ -38,7 +38,7 @@ func main() {
 
 	// 先做一个User注册路由 理解架构
 	userHandler := handler.NewUserHandler(service.NewUserService(repository.NewUserRepo(db)))
-	r.GET("/register", userHandler.Register)
+	r.POST("/register", userHandler.Register)
 
 	applogger.Info("程序启动 监听端口", zap.Int("port", cfg.Server.Port))
 
