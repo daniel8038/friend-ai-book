@@ -30,6 +30,7 @@ func InitDB(cfg *config.MysqlConfig) (*gorm.DB, error) {
 
 	// 2. GORM 全局配置（这里主要挂日志）
 	gormCfg := &gorm.Config{
+		// 容器里进程写到 stdout/stderr 的内容，Docker 默认会接到自己的日志里，
 		Logger: gormlogger.New(
 			log.New(os.Stdout, "\r\n", log.LstdFlags), // 日志打到标准输出
 			gormlogger.Config{
@@ -61,9 +62,12 @@ func InitDB(cfg *config.MysqlConfig) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	// 连接池就是：程序里提前/按需维持一批 MySQL 连接，用完不立刻关掉，而是放回池子复用。
+
+	// 如果不池化：每次查库都「建连 → 用 → 断」，握手很贵，高并发会又慢又容易把数据库打满。
 	sqlDB.SetMaxIdleConns(cfg.MaxIdleConns) // 空闲连接最多留多少
 	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns) // 同时最多打开多少连接
-	sqlDB.SetConnMaxLifetime(time.Hour)      // 连接最长活多久，避免用到被 MySQL 踢掉的旧连接
+	sqlDB.SetConnMaxLifetime(time.Hour)     // 连接最长活多久，避免用到被 MySQL 踢掉的旧连接
 
 	// 5. AutoMigrate：按 model 的 gorm tag 自动建表/补列（教学简化；生产常用版本化 migration）
 	if err := db.AutoMigrate(

@@ -60,8 +60,8 @@ func LoadConfig(path string) (*Config, error) {
 // 为什么不用 yaml:"port"？
 // 因为 Viper 不只读 yaml，还可能叠环境变量等；统一用 mapstructure 更合适。你项目里 Viper + 这个 tag，就是标准写法。
 
-// DSN 拼接 GORM MySQL DSN（parseTime 让 DATETIME 自动映射 time.Time，
-// loc=Local 保证时区正确）
+// DSN = Data Source Name（数据源名称）
+// 就是连数据库用的一整串连接地址，把主机、端口、账号、密码、库名等拼在一起。
 func (m *MysqlConfig) DSN() string {
 	return m.Username + ":" + m.Password +
 		"@tcp(" + m.Host + ":" + itoa(m.Port) + ")/" + m.Database +
