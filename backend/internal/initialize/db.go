@@ -68,10 +68,17 @@ func InitDB(cfg *config.MysqlConfig) (*gorm.DB, error) {
 	sqlDB.SetMaxIdleConns(cfg.MaxIdleConns) // 空闲连接最多留多少
 	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns) // 同时最多打开多少连接
 	sqlDB.SetConnMaxLifetime(time.Hour)     // 连接最长活多久，避免用到被 MySQL 踢掉的旧连接
-
+	// 个人觉得写在这里不合适 应该单独在migration文件里写 这样方便管理 也不会每次启动进程就触发 避免不必要的bug
+	// 这里因为课程这样 暂时不懂 避免后边学习出错
 	// 5. AutoMigrate：按 model 的 gorm tag 自动建表/补列（教学简化；生产常用版本化 migration）
+	// 顺序：先被引用的表，后依赖表（Account 有 FK 指向 friends，必须先 Friend）
+	// 建表 要有顺序
 	if err := db.AutoMigrate(
 		&model.User{},
+		&model.Friend{},
+		&model.Account{},
+		&model.Group{},
+		&model.Tag{},
 	); err != nil {
 		return nil, fmt.Errorf("自动迁移失败: %w", err)
 	}

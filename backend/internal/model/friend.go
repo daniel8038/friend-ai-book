@@ -33,7 +33,7 @@ type Friend struct {
 	// 最近互动时间
 	LastInteract *time.Time `json:"last_interact"` // 最近互动时间（可为空）
 
-	// 关联：多平台账号（一对多）
+	// 关联：多平台账号（一对多） 外键告诉Friend关联了什么Accounts 从什么字段取出来这些数据
 	Accounts []Account `gorm:"foreignKey:FriendID" json:"accounts,omitempty"`
 	// 关联：分组（多对多，中间表 friend_groups）
 	Groups []Group `gorm:"many2many:friend_groups;" json:"groups,omitempty"`
