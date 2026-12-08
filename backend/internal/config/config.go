@@ -33,3 +33,15 @@ func LoadConfig(path string) (*Config, error) {
 	}
 	return &cfg, nil
 }
+
+// mapstructure 是一个 Go 库（github.com/mitchellh/mapstructure），作用是：把 map[string]any 这类“键值数据”映射进结构体。
+
+// Viper 读完 yaml 后，内部先是类似 map 的配置数据；调用 viper.Unmarshal(&cfg) 时，底层就靠 mapstructure，按 tag 把字段填进去。
+
+// Port int `mapstructure:"port"`
+// 意思是：配置里的键名 port → 填到结构体字段 Port。
+
+// 为什么不用 yaml:"port"？
+// 因为 Viper 不只读 yaml，还可能叠环境变量等；统一用 mapstructure 更合适。你项目里 Viper + 这个 tag，就是标准写法。
+
+// 一句话：mapstructure tag = 告诉 Unmarshal「配置键名对应结构体哪个字段」。
