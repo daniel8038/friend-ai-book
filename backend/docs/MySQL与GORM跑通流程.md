@@ -245,5 +245,6 @@ db.Delete(&u)
 
 ## 8. 和后面文档的关系
 
-- MySQL 命令速查 → `mysql-cheat-sheet.md`
-- GORM 常用 API → `gorm-cheat-sheet.md`
+- MySQL 命令速查 → `MySQL常用速查.md`
+- GORM 常用 API → `GORM常用速查.md`
+- Docker 速查 → `Docker常用速查.md`
