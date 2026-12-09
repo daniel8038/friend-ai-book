@@ -36,3 +36,7 @@
   处理JWTAuth中间件
   user_id 注入context 实现数据隔离
 - jwt中间件
+  c.Abort()终止 c.Next()放行
+  标准格式 Bearer token
+  校验
+  auth路由鉴权保护
