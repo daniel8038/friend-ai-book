@@ -46,3 +46,35 @@ func (h *UserHandler) Register(c *gin.Context) {
 	}
 	response.OkWithMsg(c, user, "注册成功")
 }
+
+type LoginReq struct {
+	Username string `json:"username" binding:"required,min=3,max=64"`
+	Password string `json:"password" binding:"required,min=6,max=128"`
+}
+
+func (h *UserHandler) Login(c *gin.Context) {
+	// 取出req
+	var req LoginReq
+	// 序列化req
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.FailWithMsg(c, errcode.InvalidParams, err.Error())
+		return
+	}
+	// service
+	out, err := h.userSvc.Login(c, req.Username, req.Password)
+	if err != nil {
+
+		if err.Error() == "用户不存在" {
+			response.FailWithMsg(c, errcode.UserNotFound, err.Error())
+			return
+		}
+		if err.Error() == "用户名或密码错误" {
+			response.FailWithMsg(c, errcode.PasswordIncorrect, err.Error())
+			return
+		}
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	// 返回res jwt auth数据
+	response.OkWithMsg(c, out, "登录成功")
+}

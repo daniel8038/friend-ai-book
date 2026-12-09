@@ -1,18 +1,21 @@
 package service
 
 import (
+	"book/internal/config"
 	"book/internal/model"
 	"book/internal/pkg/utils"
 	"book/internal/repository"
 	"errors"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
 // 接受数据库依赖注入
 type UserService struct {
 	userRepo *repository.UserRepo
+	jwtCfg   *config.JWTConfig
 }
 
 func NewUserService(userRepo *repository.UserRepo) *UserService {
@@ -57,4 +60,38 @@ func (us *UserService) Register(c *gin.Context, in *RegisterInput) (any, error) 
 		return nil, err
 	}
 	return user, nil
+}
+
+// LoginOutput 登录返回
+type LoginOutput struct {
+	Token     string `json:"token"`      // JWT
+	ExpiresAt int64  `json:"expires_at"` // 过期时间戳（秒）
+}
+
+func (us *UserService) Login(c *gin.Context, username, password string) (*LoginOutput, error) {
+	// 判断输入有没有问题
+	if len(username) < 3 || len(password) < 6 {
+		return nil, errors.New("用户名至少3位，密码至少6位")
+	}
+	// 判断是不是已经注册的用户Login
+	user, err := us.userRepo.GetByUsername(c, username)
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errors.New("用户不存在")
+		}
+		return nil, err
+	}
+	// 如果有用户 要判断密码对不对
+	// bcrypt 校验（密码错误统一提示，避免向攻击者泄露"用户存在"）
+	if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)) != nil {
+		return nil, errors.New("用户名或密码错误")
+	}
+	// 密码正确的话 生成jwt token
+	token, expiresAt, err := utils.GenerateToken(
+		us.jwtCfg.Secret, us.jwtCfg.Issuer, user.ID, user.Username, us.jwtCfg.ExpireHours)
+	if err != nil {
+		return nil, err
+	}
+	return &LoginOutput{Token: token, ExpiresAt: expiresAt}, nil
 }

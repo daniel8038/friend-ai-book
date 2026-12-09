@@ -12,13 +12,13 @@ type ServerConfig struct {
 }
 
 type MysqlConfig struct {
-	LogLevel string `mapstructure:"log_level"`
-	Host     string `mapstructure:"host"`
-	Port     int    `mapstructure:"port"`
-	Username string `mapstructure:"username"`
-	Password string `mapstructure:"password"`
-	Database string `mapstructure:"database"`
-	Charset  string `mapstructure:"charset"`
+	LogLevel     string `mapstructure:"log_level"`
+	Host         string `mapstructure:"host"`
+	Port         int    `mapstructure:"port"`
+	Username     string `mapstructure:"username"`
+	Password     string `mapstructure:"password"`
+	Database     string `mapstructure:"database"`
+	Charset      string `mapstructure:"charset"`
 	MaxIdleConns int    `mapstructure:"max_idle_conns"` // 空闲连接池上限
 	MaxOpenConns int    `mapstructure:"max_open_conns"` // 最大打开连接数
 }
@@ -27,10 +27,17 @@ type LogConfig struct {
 	Encoding string `mapstructure:"encoding"`
 	Output   string `mapstructure:"output"`
 }
+
+type JWTConfig struct {
+	Secret      string `mapstructure:"secret"`
+	Issuer      string `mapstructure:"issuer"`
+	ExpireHours int    `mapstructure:"expire_hours"`
+}
 type Config struct {
 	Server ServerConfig `mapstructure:"server"`
 	Log    LogConfig    `mapstructure:"log"`
 	Mysql  MysqlConfig  `mapstructure:"mysql"`
+	JWT    JWTConfig    `mapstructure:"jwt"`
 }
 
 func LoadConfig(path string) (*Config, error) {
