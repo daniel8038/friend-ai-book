@@ -21,7 +21,7 @@ type PageData struct {
 }
 
 // 方法
-func Ok(c *gin.Context, data any) {
+func OK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, Response{
 		Code:    0,
 		Message: "success",
