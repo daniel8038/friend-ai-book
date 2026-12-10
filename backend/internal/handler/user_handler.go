@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"errors"
+
 	"book/internal/pkg/errcode"
 	"book/internal/pkg/response"
 	"book/internal/service"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // 处理User相关的接口来的数据 然后调用service层 让service层去处理业务逻辑 然后返回结果给handler层 然后handler层再返回给前端
@@ -77,4 +80,62 @@ func (h *UserHandler) Login(c *gin.Context) {
 	}
 	// 返回res jwt auth数据
 	response.OKWithMsg(c, out, "登录成功")
+}
+
+// GetProfile 获取个人信息
+func (h *UserHandler) GetProfile(c *gin.Context) {
+	userID := c.GetUint("user_id")
+	user, err := h.userSvc.GetProfile(c, userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			response.Fail(c, errcode.UserNotFound)
+			return
+		}
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OK(c, user)
+}
+
+// UpdateProfileReq 修改个人信息请求
+type UpdateProfileReq struct {
+	Nickname string `json:"nickname" binding:"max=64"`
+	Avatar   string `json:"avatar" binding:"max=255"`
+	Bio      string `json:"bio" binding:"max=255"`
+}
+
+// UpdateProfile 修改个人信息
+func (h *UserHandler) UpdateProfile(c *gin.Context) {
+	var req UpdateProfileReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.FailWithMsg(c, errcode.InvalidParams, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+	if err := h.userSvc.UpdateProfile(c, userID, req.Nickname, req.Avatar, req.Bio); err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, nil, "更新成功")
+}
+
+// ChangePasswordReq 修改密码请求
+type ChangePasswordReq struct {
+	OldPassword string `json:"old_password" binding:"required"`                 // 旧密码
+	NewPassword string `json:"new_password" binding:"required,min=6,max=128"` // 新密码
+}
+
+// ChangePassword 修改密码
+func (h *UserHandler) ChangePassword(c *gin.Context) {
+	var req ChangePasswordReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.FailWithMsg(c, errcode.InvalidParams, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+	if err := h.userSvc.ChangePassword(c, userID, req.OldPassword, req.NewPassword); err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, nil, "密码修改成功")
 }

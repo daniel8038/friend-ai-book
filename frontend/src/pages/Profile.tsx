@@ -65,6 +65,7 @@ export default function Profile() {
   const savePassword = (e: FormEvent) => {
     e.preventDefault()
     if (newPwd.length < 6) return toast.error('新密码至少 6 位')
+    if (oldPwd === newPwd) return toast.error('新密码不能与旧密码相同')
     if (newPwd !== confirmPwd) return toast.error('两次输入的新密码不一致')
     changePwdM.mutate(
       { old_password: oldPwd, new_password: newPwd },

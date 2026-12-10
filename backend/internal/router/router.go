@@ -35,8 +35,10 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 		auth := app.Group("")
 		auth.Use(middleware.JwtAuth(cfg.JWT.Secret))
 		{
-			// 用户信息（占位，下一节再接真实 profile）
-			auth.GET("/users/profile", userHandler.Login)
+			// 用户信息
+			auth.GET("/users/profile", userHandler.GetProfile)
+			auth.PUT("/users/profile", userHandler.UpdateProfile)
+			auth.PUT("/users/password", userHandler.ChangePassword)
 
 			// 好友：具体路径必须写在 /friends/:id 之前，否则 cold/search 会被当成 id
 			friendHandler := handler.NewFriendHandler(
@@ -53,6 +55,19 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.GET("/friends/:id/accounts", friendHandler.ListAccounts)
 			auth.POST("/friends/:id/accounts", friendHandler.AddAccount)
 			auth.DELETE("/friends/:id/accounts/:accountId", friendHandler.DeleteAccount)
+
+			// 分组
+			groupHandler := handler.NewGroupHandler(container.GroupService)
+			auth.POST("/groups", groupHandler.Create)
+			auth.GET("/groups", groupHandler.List)
+			auth.PUT("/groups/:id", groupHandler.Update)
+			auth.DELETE("/groups/:id", groupHandler.Delete)
+
+			// 标签
+			tagHandler := handler.NewTagHandler(container.TagService)
+			auth.POST("/tags", tagHandler.Create)
+			auth.GET("/tags", tagHandler.List)
+			auth.DELETE("/tags/:id", tagHandler.Delete)
 		}
 	}
 	return r
