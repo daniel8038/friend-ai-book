@@ -29,7 +29,7 @@ func OK(c *gin.Context, data any) {
 	})
 }
 
-func OkWithMsg(c *gin.Context, data any, message string) {
+func OKWithMsg(c *gin.Context, data any, message string) {
 	c.JSON(http.StatusOK, Response{
 		Code:    0,
 		Message: message,

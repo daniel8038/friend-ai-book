@@ -94,10 +94,11 @@ func (r *FriendRepo) Update(ctx context.Context, userID uint, friendID uint, upd
 	return nil
 }
 
-// 查询
+// GetByID 按好友 id + 用户 id 查一条（两者都要匹配，防止越权）
 func (r *FriendRepo) GetByID(ctx context.Context, userID uint, friendID uint) (*model.Friend, error) {
 	var friend model.Friend
-	//Preload 预加载关联的账号/分组/标签，避免 N+1 查询
+	// Preload：把关联的账号/分组/标签一并查出来挂到 friend 上
+	// First：取第一条；找不到返回 ErrRecordNotFound
 	if err := r.db.WithContext(ctx).Preload("Accounts").Preload("Groups").Preload("Tags").Where("id = ? AND user_id = ?", friendID, userID).First(&friend).Error; err != nil {
 		return nil, err
 	}

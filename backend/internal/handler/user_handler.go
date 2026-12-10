@@ -44,7 +44,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		response.FailWithMsg(c, errcode.InternalError, err.Error())
 		return
 	}
-	response.OkWithMsg(c, user, "注册成功")
+	response.OKWithMsg(c, user, "注册成功")
 }
 
 type LoginReq struct {
@@ -76,5 +76,5 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 	// 返回res jwt auth数据
-	response.OkWithMsg(c, out, "登录成功")
+	response.OKWithMsg(c, out, "登录成功")
 }
