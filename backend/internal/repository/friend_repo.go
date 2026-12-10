@@ -3,6 +3,7 @@ package repository
 import (
 	"book/internal/model"
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 )
@@ -121,8 +122,8 @@ type FriendQuery struct {
 // 返回 friend切片数据 和  total err
 func (r *FriendRepo) List(ctx context.Context, userId uint, q *FriendQuery) ([]model.Friend, int64, error) {
 	// 查List
-	query := r.db.WithContext(ctx).Model(&model.Friend{}).Where("id = ?", userId)
-	// 筛选条件过滤List
+	query := r.db.WithContext(ctx).Model(&model.Friend{}).Where("user_id = ?", userId)
+	// 筛选条件过滤List 这里是增加筛选 并不查询
 	// 关键词模糊搜索：姓名 / 备注 / 手机号
 	if q.Keyword != "" {
 		kw := "%" + q.Keyword + "%"
@@ -142,7 +143,12 @@ func (r *FriendRepo) List(ctx context.Context, userId uint, q *FriendQuery) ([]m
 	// 分组筛选：通过中间表反查
 	// 分组筛选：好友与分组是多对多，关联在中间表 friend_groups。
 	// 子查询先找出「属于该分组」的全部 friend_id，再用 id IN (...) 过滤好友主表。
+	// SELECT 从数据库里把符合条件的数据读出来，不修改、不删除
 	if q.GroupID > 0 {
+		//从关系表 friend_groups 里，找出 group_id 等于 q.GroupID 的所有 friend_id
+		// id IN是过滤  比如 id 在(1,2,3) 里面
+		//也就是这里查出的所有的friend_id query := r.db.WithContext(ctx).Model(&model.Friend{}).Where("id = ?", userId)
+		// 都要落在(1,2,3)   也就是 id IN
 		query = query.Where(
 			"id IN (SELECT friend_id FROM friend_groups WHERE group_id = ?)", q.GroupID)
 	}
@@ -176,4 +182,166 @@ func (r *FriendRepo) List(ctx context.Context, userId uint, q *FriendQuery) ([]m
 		return nil, 0, err
 	}
 	return friends, total, nil
+}
+
+// 查询所有好友不分页查询
+
+func (r *FriendRepo) ListAll(ctx context.Context, userId uint) ([]model.Friend, error) {
+	var friends []model.Friend
+	err := r.db.WithContext(ctx).Model(&model.Friend{}).Where("user_id = ?", userId).Find(&friends).Error
+	return friends, err
+}
+
+// ListAllUserIDs 返回有好友数据的所有用户 ID（定时任务用）
+func (r *FriendRepo) ListAllUserIDs(ctx context.Context) ([]uint, error) {
+	var ids []uint
+	// Distinct：同一 user_id 可能有多条好友，去重，每人只留一个
+	// Pluck("user_id", &ids)：只取 user_id 这一列，填进 ids；不查整行 Friend
+	// 约等于：SELECT DISTINCT user_id FROM friends
+	err := r.db.WithContext(ctx).Model(&model.Friend{}).Distinct().Pluck("user_id", &ids).Error
+	return ids, err
+}
+
+// ListColdFriends 分页查询"关系变凉"（凉/拉档位）的好友，按最久未互动排序
+func (r *FriendRepo) ListColdFriends(ctx context.Context, userID uint, page, pageSize int) ([]model.Friend, int64, error) {
+	query := r.db.WithContext(ctx).Model(&model.Friend{}).
+		Where("user_id = ? AND temperature IN ?", userID,
+			[]model.Temperature{model.TempCool, model.TempCold})
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	var friends []model.Friend
+	// 按 last_interact（最近互动时间）升序排序
+	err := query.Order("last_interact ASC").
+		Offset((page - 1) * pageSize).Limit(pageSize).
+		Find(&friends).Error
+	if err != nil {
+		return nil, 0, err
+	}
+	return friends, total, nil
+}
+
+// ErrFriendNotFound 好友不存在（含不属于当前用户两种情况）
+var ErrFriendNotFound = errors.New("好友不存在")
+
+// ListAccounts 查询好友的平台账号列表（必须校验好友属于当前用户）
+func (r *FriendRepo) ListAccounts(ctx context.Context, userID, friendID uint) ([]model.Account, error) {
+	// 先校验归属，防止越权查询他人好友的账号
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.Friend{}).
+		Where("id = ? AND user_id = ?", friendID, userID).
+		Count(&count).Error; err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, gorm.ErrRecordNotFound
+	}
+
+	var accounts []model.Account
+	err := r.db.WithContext(ctx).
+		Where("friend_id = ?", friendID).
+		Order("id ASC").
+		Find(&accounts).Error
+	return accounts, err
+}
+
+// AddAccount 给好友添加一个平台账号
+func (r *FriendRepo) AddAccount(ctx context.Context, userID uint, account *model.Account) error {
+	// 校验好友归属
+	var count int64
+
+	if err := r.db.WithContext(ctx).Model(&model.Friend{}).
+		Where("id = ? AND user_id = ?", account.FriendID, userID).
+		Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return r.db.WithContext(ctx).Create(account).Error
+}
+
+// DeleteAccount 删除好友的一个平台账号（通过子查询校验归属）
+func (r *FriendRepo) DeleteAccount(ctx context.Context, userID, accountID uint) error {
+	// 子查询是独立的 外面删的是哪张表无关
+	// (SELECT id FROM friends WHERE user_id = ?)
+	// 括号外就是主表 Delete(&model.Account{}) 后边要操作的是哪一张表就是那一张表
+	// 	DELETE FROM accounts          -- 外面：由 Delete(&Account{}) 定的表
+	// WHERE id = ?
+	//   AND friend_id IN (
+	//     SELECT id FROM friends WHERE user_id = ?   -- 里面：自己指定查 friends
+	//   );
+	result := r.db.WithContext(ctx).
+		Where("id = ? AND friend_id IN (SELECT id FROM friends WHERE user_id = ?)",
+			accountID, userID).
+		Delete(&model.Account{})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+// UpdateGroups 更新好友的分组关联（全量替换：前端传「当前应有的全部 groupIDs」）
+// 先删再建，保证库里的关联最终等于这次传入的列表；任一步失败整单回滚。
+// 先清理关系 在新建关系
+func (r *FriendRepo) UpdateGroups(ctx context.Context, userID, friendID uint, groupIDs []uint) error {
+	// 因为这里完整操作要删再建 所以要用事务 保证所有的都要完成
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 取出friend 因为后边要对这个friend做特定修改  更新分组
+		var friend model.Friend
+		if err := tx.Where("id = ? AND user_id = ?", friendID, userID).First(&friend).Error; err != nil {
+			return err
+		}
+		// 取出成功之后先对关系表进行清理
+		if err := tx.Exec("DELETE FROM friend_groups WHERE friend_id = ?", friendID).Error; err != nil {
+			return err
+		}
+		// 清理成功之后要重新建立关系
+		// 如果是大于0 就是要增减  如果是空的话 就是全部删除
+		if len(groupIDs) > 0 {
+			// 我要判断用户传过来的 groupID是不是属于用户自己的
+			// 也就是说我需要的只是这个数组里 -> 落在用户本身有的group里的id  如果没有落在里边我就不更新这个
+			// 因为后续要用新的id绑定关系 所以我需要先记录
+			var groups []model.Group
+			if err := tx.Where("user_id = ? AND id IN ?", userID, groupIDs).Find(&groups).Error; err != nil {
+				return err
+			}
+			// 对id过滤之后我就可以进行重新绑定了
+			if err := tx.Model(&friend).Association(("Groups")).Replace(groups); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// UpdateTags 更新好友的标签关联（先删后建，逻辑同 UpdateGroups）
+func (r *FriendRepo) UpdateTags(ctx context.Context, userID, friendID uint, tagIDs []uint) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var friend model.Friend
+		if err := tx.Where("id = ? AND user_id = ?", friendID, userID).First(&friend).Error; err != nil {
+			return err
+		}
+		// 清的是标签关系表 friend_tags，不是 friend_groups
+		if err := tx.Exec("DELETE FROM friend_tags WHERE friend_id = ?", friendID).Error; err != nil {
+			return err
+		}
+		if len(tagIDs) > 0 {
+			var tags []model.Tag
+			// id IN 要用传入的 tagIDs，不是还没查出来的 tags
+			if err := tx.Where("user_id = ? AND id IN ?", userID, tagIDs).Find(&tags).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&friend).Association("Tags").Replace(tags); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
