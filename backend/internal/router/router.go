@@ -3,18 +3,16 @@ package router
 import (
 	"book/internal/config"
 	"book/internal/handler"
+	"book/internal/initialize"
 	"book/internal/middleware"
 	"book/internal/pkg/response"
-	"book/internal/repository"
-	"book/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
-	"gorm.io/gorm"
 )
 
 // 实现路由分组
-func Setup(logger *zap.Logger, db *gorm.DB, cfg *config.Config) *gin.Engine {
+func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Config) *gin.Engine {
 	r := gin.New()
 
 	r.Use(gin.Recovery())
@@ -30,7 +28,7 @@ func Setup(logger *zap.Logger, db *gorm.DB, cfg *config.Config) *gin.Engine {
 	//代码块 作用域：块里声明的变量（如 userHandler）出了 } 就不能再用
 	{
 		// ---- 用户（无需鉴权）----
-		userHandler := handler.NewUserHandler(service.NewUserService(repository.NewUserRepo(db)))
+		userHandler := handler.NewUserHandler(container.UserService)
 		app.POST("/users/register", userHandler.Register)
 		app.POST("/users/login", userHandler.Login)
 		// 需要鉴权的路由 依旧挂在/api/v1 上
@@ -42,7 +40,7 @@ func Setup(logger *zap.Logger, db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 			// 好友：具体路径必须写在 /friends/:id 之前，否则 cold/search 会被当成 id
 			friendHandler := handler.NewFriendHandler(
-				service.NewFriendService(repository.NewFriendRepo(db), logger),
+				container.FriendService,
 			)
 			auth.GET("/friends/search", friendHandler.Search)
 			auth.GET("/friends/cold", friendHandler.ListCold)
