@@ -27,27 +27,71 @@ interface AccountRow {
   remark: string
 }
 
+interface FriendFormState {
+  name: string
+  remark: string
+  gender: Gender
+  birthday: string
+  phone: string
+  email: string
+  location: string
+  occupation: string
+  bio: string
+  meetScene: string
+  favor: number
+  mbti: string
+  accounts: AccountRow[]
+  groupIds: number[]
+  tagIds: number[]
+}
+
+const EMPTY_FORM: FriendFormState = {
+  name: '',
+  remark: '',
+  gender: 0,
+  birthday: '',
+  phone: '',
+  email: '',
+  location: '',
+  occupation: '',
+  bio: '',
+  meetScene: '',
+  favor: 50,
+  mbti: '',
+  accounts: [],
+  groupIds: [],
+  tagIds: [],
+}
+
+function friendToForm(friend: Friend): FriendFormState {
+  return {
+    name: friend.name,
+    remark: friend.remark,
+    gender: friend.gender,
+    birthday: friend.birthday ? friend.birthday.slice(0, 10) : '',
+    phone: friend.phone,
+    email: friend.email,
+    location: friend.location,
+    occupation: friend.occupation,
+    bio: friend.bio,
+    meetScene: friend.meet_scene,
+    favor: friend.favorability,
+    mbti: friend.mbti,
+    accounts: (friend.accounts ?? []).map((a) => ({
+      platform: a.platform,
+      account: a.account,
+      remark: a.remark,
+    })),
+    groupIds: (friend.groups ?? []).map((g) => g.id),
+    tagIds: (friend.tags ?? []).map((t) => t.id),
+  }
+}
+
 export default function FriendFormModal({ open, onClose, friend, onSaved }: Props) {
   const isEdit = !!friend
-
-  // ---- 表单状态 ----
-  const [name, setName] = useState('')
-  const [remark, setRemark] = useState('')
-  const [gender, setGender] = useState<Gender>(0)
-  const [birthday, setBirthday] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-  const [location, setLocation] = useState('')
-  const [occupation, setOccupation] = useState('')
-  const [bio, setBio] = useState('')
-  const [meetScene, setMeetScene] = useState('')
-  const [favor, setFavor] = useState(50)
-  const [mbti, setMbti] = useState('')
-  const [accounts, setAccounts] = useState<AccountRow[]>([])
-  const [groupIds, setGroupIds] = useState<number[]>([])
-  const [tagIds, setTagIds] = useState<number[]>([])
-
+  const [form, setForm] = useState<FriendFormState>(EMPTY_FORM)
   const [error, setError] = useState('')
+
   const groupsQ = useGroups(open)
   const tagsQ = useTags(open)
   const createM = useCreateFriend()
@@ -57,44 +101,42 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
   const tags = tagsQ.data ?? []
   const submitting = createM.isPending || updateM.isPending || adjustM.isPending
 
-  // 好感度 → 温度预览
-  const previewTemp: Temperature = favorToTemp(favor)
+  const previewTemp: Temperature = favorToTemp(form.favor)
   const previewMeta = TEMP_META[previewTemp]
 
-  // 打开时：编辑模式预填 / 新建模式重置
+  // 打开时：编辑预填 / 新建重置
   useEffect(() => {
     if (!open) return
     setError('')
-
-    if (friend) {
-      setName(friend.name)
-      setRemark(friend.remark)
-      setGender(friend.gender)
-      setBirthday(friend.birthday ? friend.birthday.slice(0, 10) : '')
-      setPhone(friend.phone)
-      setEmail(friend.email)
-      setLocation(friend.location)
-      setOccupation(friend.occupation)
-      setBio(friend.bio)
-      setMeetScene(friend.meet_scene)
-      setFavor(friend.favorability)
-      setMbti(friend.mbti)
-      setAccounts((friend.accounts ?? []).map((a) => ({ platform: a.platform, account: a.account, remark: a.remark })))
-      setGroupIds((friend.groups ?? []).map((g) => g.id))
-      setTagIds((friend.tags ?? []).map((t) => t.id))
-    } else {
-      setName(''); setRemark(''); setGender(0); setBirthday(''); setPhone(''); setEmail('')
-      setLocation(''); setOccupation(''); setBio(''); setMeetScene(''); setFavor(50); setMbti('')
-      setAccounts([]); setGroupIds([]); setTagIds([])
-    }
+    setForm(friend ? friendToForm(friend) : EMPTY_FORM)
   }, [open, friend])
 
-  /** chips 切换 */
-  const toggleId = (list: number[], setList: (v: number[]) => void, id: number) =>
-    setList(list.includes(id) ? list.filter((i) => i !== id) : [...list, id])
+  const setField = <K extends keyof FriendFormState>(key: K, value: FriendFormState[K]) => {
+    setForm((f) => ({ ...f, [key]: value }))
+  }
+
+  const patchAccount = (index: number, patch: Partial<AccountRow>) => {
+    setForm((f) => {
+      const accounts = f.accounts.map((row, i) => (i === index ? { ...row, ...patch } : row))
+      return { ...f, accounts }
+    })
+  }
+
+  const toggleId = (key: 'groupIds' | 'tagIds', id: number) => {
+    setForm((f) => {
+      const list = f[key]
+      return {
+        ...f,
+        [key]: list.includes(id) ? list.filter((i) => i !== id) : [...list, id],
+      }
+    })
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    const { name, remark, gender, birthday, phone, email, location, occupation, bio, meetScene, favor, mbti, accounts, groupIds, tagIds } =
+      form
+
     if (!name.trim()) return setError('姓名不能为空')
     if (mbti && mbti.length !== 4) return setError('MBTI 必须是 4 个字符，如 INFP')
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('邮箱格式不正确')
@@ -159,7 +201,9 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
       subtitle={isEdit ? '修改资料或调整好感度' : '记录一段新关系的开始'}
       footer={
         <>
-          <button className="fb-btn-ghost" onClick={onClose}>取消</button>
+          <button className="fb-btn-ghost" onClick={onClose}>
+            取消
+          </button>
           <button className="fb-btn-primary" onClick={submit} disabled={submitting}>
             {submitting ? '保存中…' : isEdit ? '保存修改' : '创建好友'}
           </button>
@@ -173,74 +217,129 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
           </p>
         )}
 
-        {/* 基本信息 */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="fb-label">姓名 *</label>
-            <input className="fb-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="TA 是谁" />
+            <input
+              className="fb-input"
+              value={form.name}
+              onChange={(e) => setField('name', e.target.value)}
+              placeholder="TA 是谁"
+            />
           </div>
           <div>
             <label className="fb-label">备注名</label>
-            <input className="fb-input" value={remark} onChange={(e) => setRemark(e.target.value)} placeholder="怎么称呼 TA" />
+            <input
+              className="fb-input"
+              value={form.remark}
+              onChange={(e) => setField('remark', e.target.value)}
+              placeholder="怎么称呼 TA"
+            />
           </div>
           <div>
             <label className="fb-label">性别</label>
-            <select className="fb-input" value={gender} onChange={(e) => setGender(Number(e.target.value) as Gender)}>
+            <select
+              className="fb-input"
+              value={form.gender}
+              onChange={(e) => setField('gender', Number(e.target.value) as Gender)}
+            >
               {Object.entries(GENDER_META).map(([v, label]) => (
-                <option key={v} value={v}>{label}</option>
+                <option key={v} value={v}>
+                  {label}
+                </option>
               ))}
             </select>
           </div>
           <div>
             <label className="fb-label">生日</label>
-            <input type="date" className="fb-input" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+            <input
+              type="date"
+              className="fb-input"
+              value={form.birthday}
+              onChange={(e) => setField('birthday', e.target.value)}
+            />
           </div>
           <div>
             <label className="fb-label">手机号</label>
-            <input className="fb-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="选填" />
+            <input
+              className="fb-input"
+              value={form.phone}
+              onChange={(e) => setField('phone', e.target.value)}
+              placeholder="选填"
+            />
           </div>
           <div>
             <label className="fb-label">邮箱</label>
-            <input className="fb-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="选填" />
+            <input
+              className="fb-input"
+              value={form.email}
+              onChange={(e) => setField('email', e.target.value)}
+              placeholder="选填"
+            />
           </div>
           <div>
             <label className="fb-label">所在城市</label>
-            <input className="fb-input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="如：广州" />
+            <input
+              className="fb-input"
+              value={form.location}
+              onChange={(e) => setField('location', e.target.value)}
+              placeholder="如：广州"
+            />
           </div>
           <div>
             <label className="fb-label">职业</label>
-            <input className="fb-input" value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="如：产品经理" />
+            <input
+              className="fb-input"
+              value={form.occupation}
+              onChange={(e) => setField('occupation', e.target.value)}
+              placeholder="如：产品经理"
+            />
           </div>
           <div>
             <label className="fb-label">MBTI</label>
             <input
               className="fb-input uppercase"
               maxLength={4}
-              value={mbti}
-              onChange={(e) => setMbti(e.target.value.toUpperCase())}
+              value={form.mbti}
+              onChange={(e) => setField('mbti', e.target.value.toUpperCase())}
               placeholder="如 ENFP"
             />
           </div>
           <div>
             <label className="fb-label">认识场景</label>
-            <input className="fb-input" value={meetScene} onChange={(e) => setMeetScene(e.target.value)} placeholder="在哪认识的" />
+            <input
+              className="fb-input"
+              value={form.meetScene}
+              onChange={(e) => setField('meetScene', e.target.value)}
+              placeholder="在哪认识的"
+            />
           </div>
         </div>
 
         <div>
           <label className="fb-label">一句话简介</label>
-          <input className="fb-input" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="用一句话描述 TA" />
+          <input
+            className="fb-input"
+            value={form.bio}
+            onChange={(e) => setField('bio', e.target.value)}
+            placeholder="用一句话描述 TA"
+          />
         </div>
 
-        {/* 好感度滑块（温度实时联动预览） */}
         <div className="p-4 rounded-xl bg-ink-900/70 border border-ink-600/50">
           <div className="flex items-center justify-between mb-3">
             <label className="fb-label mb-0">好感度</label>
             <span className="flex items-center gap-2 text-xs">
-              <span className="font-bold text-lg tabular-nums" style={{ color: previewMeta.color }}>{favor}</span>
+              <span className="font-bold text-lg tabular-nums" style={{ color: previewMeta.color }}>
+                {form.favor}
+              </span>
               <span
                 className="px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                style={{ color: previewMeta.color, background: `${previewMeta.color}1a`, border: `1px solid ${previewMeta.color}44` }}
+                style={{
+                  color: previewMeta.color,
+                  background: `${previewMeta.color}1a`,
+                  border: `1px solid ${previewMeta.color}44`,
+                }}
               >
                 {previewMeta.emoji} {previewMeta.label}
               </span>
@@ -250,8 +349,8 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
             type="range"
             min={0}
             max={100}
-            value={favor}
-            onChange={(e) => setFavor(Number(e.target.value))}
+            value={form.favor}
+            onChange={(e) => setField('favor', Number(e.target.value))}
             className="w-full accent-brand-500 cursor-pointer"
             aria-label="好感度"
           />
@@ -262,61 +361,57 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
           </div>
         </div>
 
-        {/* 平台账号 */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="fb-label mb-0">平台账号</label>
             <button
               type="button"
               className="text-xs text-brand-400 hover:text-brand-500"
-              onClick={() => setAccounts([...accounts, { platform: 'wechat', account: '', remark: '' }])}
+              onClick={() =>
+                setForm((f) => ({
+                  ...f,
+                  accounts: [...f.accounts, { platform: 'wechat', account: '', remark: '' }],
+                }))
+              }
             >
               + 添加账号
             </button>
           </div>
-          {accounts.length === 0 ? (
+          {form.accounts.length === 0 ? (
             <p className="text-xs text-fog-300">微信号、QQ、抖音… 都可以记录（选填）</p>
           ) : (
             <div className="flex flex-col gap-2">
-              {accounts.map((row, i) => (
+              {form.accounts.map((row, i) => (
                 <div key={i} className="flex gap-2">
                   <select
                     className="fb-input w-32 shrink-0"
                     value={row.platform}
-                    onChange={(e) => {
-                      const next = [...accounts]
-                      next[i] = { ...row, platform: e.target.value }
-                      setAccounts(next)
-                    }}
+                    onChange={(e) => patchAccount(i, { platform: e.target.value })}
                   >
                     {Object.entries(PLATFORM_META).map(([k, v]) => (
-                      <option key={k} value={k}>{v.emoji} {v.label}</option>
+                      <option key={k} value={k}>
+                        {v.emoji} {v.label}
+                      </option>
                     ))}
                   </select>
                   <input
                     className="fb-input flex-1"
                     placeholder="账号"
                     value={row.account}
-                    onChange={(e) => {
-                      const next = [...accounts]
-                      next[i] = { ...row, account: e.target.value }
-                      setAccounts(next)
-                    }}
+                    onChange={(e) => patchAccount(i, { account: e.target.value })}
                   />
                   <input
                     className="fb-input w-28 shrink-0"
                     placeholder="备注"
                     value={row.remark}
-                    onChange={(e) => {
-                      const next = [...accounts]
-                      next[i] = { ...row, remark: e.target.value }
-                      setAccounts(next)
-                    }}
+                    onChange={(e) => patchAccount(i, { remark: e.target.value })}
                   />
                   <button
                     type="button"
                     className="shrink-0 w-10 rounded-xl border border-ink-600/60 text-fog-500 hover:text-rose-400 hover:border-rose-500/40 transition-colors"
-                    onClick={() => setAccounts(accounts.filter((_, j) => j !== i))}
+                    onClick={() =>
+                      setForm((f) => ({ ...f, accounts: f.accounts.filter((_, j) => j !== i) }))
+                    }
                     aria-label="删除账号"
                   >
                     ✕
@@ -327,7 +422,6 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
           )}
         </div>
 
-        {/* 分组 / 标签 chips */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="fb-label">分组</label>
@@ -337,9 +431,9 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
                 <button
                   type="button"
                   key={g.id}
-                  onClick={() => toggleId(groupIds, setGroupIds, g.id)}
+                  onClick={() => toggleId('groupIds', g.id)}
                   className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
-                    groupIds.includes(g.id)
+                    form.groupIds.includes(g.id)
                       ? 'bg-brand-500/20 border-brand-500/50 text-brand-400'
                       : 'bg-ink-700/40 border-ink-600/50 text-fog-500 hover:border-fog-300/30'
                   }`}
@@ -357,9 +451,9 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
                 <button
                   type="button"
                   key={t.id}
-                  onClick={() => toggleId(tagIds, setTagIds, t.id)}
+                  onClick={() => toggleId('tagIds', t.id)}
                   className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
-                    tagIds.includes(t.id)
+                    form.tagIds.includes(t.id)
                       ? 'bg-brand-500/20 border-brand-500/50 text-brand-400'
                       : 'bg-ink-700/40 border-ink-600/50 text-fog-500 hover:border-fog-300/30'
                   }`}
