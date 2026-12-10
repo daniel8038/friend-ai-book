@@ -40,3 +40,14 @@
   标准格式 Bearer token
   校验
   auth路由鉴权保护
+- **重点**CURD 全流程
+  同样流程
+  router
+  handler
+  service
+  repo
+  db
+  Friend / Account 模型与多对对关系
+  好友 CURD 接口 (RESTFUL)
+  分页列表 + 关键词 / 分组 / 温度筛选
+  创建好友事务 (关联账号、分组、标签)
