@@ -1,15 +1,8 @@
 /**
- * 仪表盘：社交圈总览
- * - 4 张统计卡（GSAP 数字滚动）
- * - 平均好感度环形仪表
- * - 温度分布条形图 / 互动趋势面积图 / 平台分布环形图
- * - 今日提醒 + 变凉好友快捷列表
+ * 仪表盘：社交圈总览（TanStack Query 并行拉取，与 Stats 共享缓存）
  */
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { statsApi, reminderApi } from '@/api/data'
-import { friendApi } from '@/api/friends'
-import type { Friend, Reminder, StatsOverview } from '@/types'
+import type { StatsOverview } from '@/types'
 import { usePageEnter, useCountUp } from '@/hooks/useGsap'
 import { Avatar, Empty, PageLoading, SectionTitle, TempBadge } from '@/components/ui/Basics'
 import TempBars from '@/components/charts/TempBars'
@@ -17,9 +10,10 @@ import TrendChart from '@/components/charts/TrendChart'
 import PlatformDonut from '@/components/charts/PlatformDonut'
 import { daysUntil, fmtDate, fmtRelative } from '@/utils/format'
 import { REMINDER_META } from '@/constants'
-import type { TemperatureDist } from '@/types'
+import { useStatsOverview, useTempDist, usePlatformDist, useInteractionTrend } from '@/hooks/queries/useStats'
+import { useTodayReminders } from '@/hooks/queries/useReminders'
+import { useColdFriends } from '@/hooks/queries/useFriends'
 
-/** 统计卡（数字滚动） */
 function StatCard({
   label,
   value,
@@ -38,7 +32,6 @@ function StatCard({
   const numRef = useCountUp(value, decimals)
   return (
     <div data-stagger className="fb-card p-5 relative overflow-hidden group hover:border-fog-300/20 transition-colors">
-      {/* 悬浮光晕 */}
       <div
         className="absolute -right-6 -top-6 h-20 w-20 rounded-full blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"
         style={{ background: accent }}
@@ -55,7 +48,6 @@ function StatCard({
   )
 }
 
-/** 平均好感度环形仪表（SVG stroke 动画） */
 function FavorGauge({ avg }: { avg: number }) {
   const R = 52
   const C = 2 * Math.PI * R
@@ -115,54 +107,41 @@ function FavorGauge({ avg }: { avg: number }) {
 
 export default function Dashboard() {
   const pageRef = usePageEnter<HTMLDivElement>()
-  const [overview, setOverview] = useState<StatsOverview | null>(null)
-  const [tempDist, setTempDist] = useState<TemperatureDist | null>(null)
-  const [platforms, setPlatforms] = useState<{ platform: string; count: number }[] | null>(null)
-  const [trend, setTrend] = useState<{ date: string; count: number }[] | null>(null)
-  const [reminders, setReminders] = useState<Reminder[] | null>(null)
-  const [coldFriends, setColdFriends] = useState<Friend[] | null>(null)
-  const [error, setError] = useState('')
+  const overviewQ = useStatsOverview()
+  const tempQ = useTempDist()
+  const platformQ = usePlatformDist()
+  const trendQ = useInteractionTrend()
+  const remindersQ = useTodayReminders()
+  const coldQ = useColdFriends(1, 5)
 
-  // 并行拉取全部看板数据
-  useEffect(() => {
-    Promise.all([
-      statsApi.overview(),
-      statsApi.tempDist(),
-      statsApi.platformDist(),
-      statsApi.trend(),
-      reminderApi.today(),
-      friendApi.cold(1, 5),
-    ])
-      .then(([ov, td, pf, tr, rm, cold]) => {
-        setOverview(ov)
-        setTempDist(td)
-        // list 兜底为空数组：后端历史缓存可能返回 null，null 会让列表区永久转圈
-        setPlatforms(pf.list ?? [])
-        setTrend(tr.list ?? [])
-        setReminders(rm.list ?? [])
-        setColdFriends(cold.list ?? [])
-      })
-      .catch((e) => setError((e as Error).message))
-  }, [])
+  const error =
+    overviewQ.error || tempQ.error || platformQ.error || trendQ.error || remindersQ.error || coldQ.error
 
   if (error) {
     return (
       <div className="fb-card p-10 text-center text-sm text-rose-400">
-        加载失败：{error}
-        <button className="block mx-auto mt-4 fb-btn-ghost" onClick={() => location.reload()}>
+        加载失败：{(error as Error).message}
+        <button className="block mx-auto mt-4 fb-btn-ghost" onClick={() => overviewQ.refetch()}>
           重试
         </button>
       </div>
     )
   }
+
+  const overview = overviewQ.data as StatsOverview | undefined
   if (!overview) return <PageLoading text="正在汇交你的社交圈数据…" />
+
+  const reminders = remindersQ.data ?? null
+  const coldFriends = coldQ.data?.list ?? null
+  const tempDist = tempQ.data ?? null
+  const platforms = platformQ.data ?? null
+  const trend = trendQ.data ?? null
 
   return (
     <div ref={pageRef} className="page-enter max-w-6xl mx-auto">
       <h1 className="text-xl font-bold mb-1">仪表盘</h1>
       <p className="text-xs text-fog-500 mb-7">你的社交圈健康度一览（统计数据每 5 分钟刷新一次缓存）</p>
 
-      {/* 统计卡行 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="好友总数" value={overview.total} icon="👥" accent="#FF8A4C" />
         <StatCard label="本月新增" value={overview.new_this_month} icon="🌱" accent="#4FD1C5" />
@@ -170,7 +149,6 @@ export default function Dashboard() {
         <StatCard label="关系变凉" value={overview.cold_count} icon="❄️" accent="#63B3ED" />
       </div>
 
-      {/* 第二行：仪表 + 温度分布 */}
       <div className="mt-5 grid lg:grid-cols-2 gap-4">
         <FavorGauge avg={overview.avg_favor} />
         <div data-stagger className="fb-card p-5">
@@ -179,7 +157,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* 第三行：趋势 + 平台 */}
       <div className="mt-5 grid lg:grid-cols-5 gap-4">
         <div data-stagger className="fb-card p-5 lg:col-span-3">
           <SectionTitle>近 30 天互动趋势</SectionTitle>
@@ -191,7 +168,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* 第四行：提醒 + 变凉好友 */}
       <div className="mt-5 grid lg:grid-cols-2 gap-4">
         <div data-stagger className="fb-card p-5">
           <SectionTitle

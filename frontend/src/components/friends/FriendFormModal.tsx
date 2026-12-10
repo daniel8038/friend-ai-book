@@ -6,11 +6,11 @@
  */
 import { useEffect, useState, type FormEvent } from 'react'
 import Modal from '@/components/ui/Modal'
-import { friendApi } from '@/api/friends'
-import { groupApi, tagApi } from '@/api/meta'
 import { toast } from '@/stores/toast'
 import { PLATFORM_META, TEMP_META, favorToTemp, GENDER_META } from '@/constants'
-import type { Friend, Gender, Group, Tag, Temperature } from '@/types'
+import type { Friend, Gender, Temperature } from '@/types'
+import { useGroups, useTags } from '@/hooks/queries/useMeta'
+import { useAdjustFavor, useCreateFriend, useUpdateFriend } from '@/hooks/queries/useFriends'
 
 interface Props {
   open: boolean
@@ -47,21 +47,24 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
   const [groupIds, setGroupIds] = useState<number[]>([])
   const [tagIds, setTagIds] = useState<number[]>([])
 
-  const [groups, setGroups] = useState<Group[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const groupsQ = useGroups(open)
+  const tagsQ = useTags(open)
+  const createM = useCreateFriend()
+  const updateM = useUpdateFriend()
+  const adjustM = useAdjustFavor()
+  const groups = groupsQ.data ?? []
+  const tags = tagsQ.data ?? []
+  const submitting = createM.isPending || updateM.isPending || adjustM.isPending
 
   // 好感度 → 温度预览
   const previewTemp: Temperature = favorToTemp(favor)
   const previewMeta = TEMP_META[previewTemp]
 
-  // 打开时：编辑模式预填 / 新建模式重置；并行拉分组标签
+  // 打开时：编辑模式预填 / 新建模式重置
   useEffect(() => {
     if (!open) return
     setError('')
-    groupApi.list().then((r) => setGroups(r.list)).catch(() => {})
-    tagApi.list().then((r) => setTags(r.list)).catch(() => {})
 
     if (friend) {
       setName(friend.name)
@@ -96,30 +99,30 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
     if (mbti && mbti.length !== 4) return setError('MBTI 必须是 4 个字符，如 INFP')
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('邮箱格式不正确')
 
-    setSubmitting(true)
     setError('')
     try {
       if (isEdit) {
-        // 更新：仅传有值字段（后端指针语义，未传不更新）
-        await friendApi.update(friend!.id, {
-          name: name.trim() || undefined,
-          remark: remark.trim() || undefined,
-          phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
-          location: location.trim() || undefined,
-          occupation: occupation.trim() || undefined,
-          bio: bio.trim() || undefined,
-          mbti: mbti.trim() || undefined,
-          group_ids: groupIds,
-          tag_ids: tagIds,
+        await updateM.mutateAsync({
+          id: friend!.id,
+          payload: {
+            name: name.trim() || undefined,
+            remark: remark.trim() || undefined,
+            phone: phone.trim() || undefined,
+            email: email.trim() || undefined,
+            location: location.trim() || undefined,
+            occupation: occupation.trim() || undefined,
+            bio: bio.trim() || undefined,
+            mbti: mbti.trim() || undefined,
+            group_ids: groupIds,
+            tag_ids: tagIds,
+          },
         })
-        // 好感度单独接口（联动温度）
         if (favor !== friend!.favorability) {
-          await friendApi.adjustFavor(friend!.id, favor)
+          await adjustM.mutateAsync({ id: friend!.id, favorability: favor })
         }
         toast.success('好友信息已更新')
       } else {
-        await friendApi.create({
+        await createM.mutateAsync({
           name: name.trim(),
           remark: remark.trim(),
           gender,
@@ -144,8 +147,6 @@ export default function FriendFormModal({ open, onClose, friend, onSaved }: Prop
       onClose()
     } catch (err) {
       setError((err as Error).message)
-    } finally {
-      setSubmitting(false)
     }
   }
 

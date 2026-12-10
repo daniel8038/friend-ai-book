@@ -1,24 +1,24 @@
 /**
- * 应用根组件：路由表 + 鉴权守卫
- * - /login 无需鉴权
- * - 其余路由套 RequireAuth + AppLayout
+ * 应用根组件：路由表 + 鉴权守卫 + 懒加载分页
  */
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { authSnapshot } from '@/stores/auth'
 import AppLayout from '@/components/layout/AppLayout'
 import ToastHost from '@/components/ToastHost'
-import Login from '@/pages/Login'
-import Dashboard from '@/pages/Dashboard'
-import Friends from '@/pages/Friends'
-import FriendDetail from '@/pages/FriendDetail'
-import Interactions from '@/pages/Interactions'
-import Reminders from '@/pages/Reminders'
-import Stats from '@/pages/Stats'
-import AIChat from '@/pages/AIChat'
-import Profile from '@/pages/Profile'
-import type { ReactNode } from 'react'
+import { PageLoading } from '@/components/ui/Basics'
 
-/** 鉴权守卫：未登录跳 /login（记录来源页，登录后回跳） */
+const Login = lazy(() => import('@/pages/Login'))
+const Dashboard = lazy(() => import('@/pages/Dashboard'))
+const Friends = lazy(() => import('@/pages/Friends'))
+const FriendDetail = lazy(() => import('@/pages/FriendDetail'))
+const Interactions = lazy(() => import('@/pages/Interactions'))
+const Reminders = lazy(() => import('@/pages/Reminders'))
+const Stats = lazy(() => import('@/pages/Stats'))
+const AIChat = lazy(() => import('@/pages/AIChat'))
+const AIChatSdk = lazy(() => import('@/pages/AIChatSdk'))
+const Profile = lazy(() => import('@/pages/Profile'))
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (!authSnapshot().isAuthenticated()) {
@@ -27,36 +27,43 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+function PageFallback() {
+  return (
+    <div className="py-20">
+      <PageLoading text="加载页面…" />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <>
-      <Routes>
-        {/* 公开路由 */}
-        <Route path="/login" element={<Login />} />
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
 
-        {/* 受保护路由（统一布局） */}
-        <Route
-          element={
-            <RequireAuth>
-              <AppLayout />
-            </RequireAuth>
-          }
-        >
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/friends" element={<Friends />} />
-          <Route path="/friends/:id" element={<FriendDetail />} />
-          <Route path="/interactions" element={<Interactions />} />
-          <Route path="/reminders" element={<Reminders />} />
-          <Route path="/stats" element={<Stats />} />
-          <Route path="/ai" element={<AIChat />} />
-          <Route path="/profile" element={<Profile />} />
-        </Route>
+          <Route
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/friends" element={<Friends />} />
+            <Route path="/friends/:id" element={<FriendDetail />} />
+            <Route path="/interactions" element={<Interactions />} />
+            <Route path="/reminders" element={<Reminders />} />
+            <Route path="/stats" element={<Stats />} />
+            <Route path="/ai" element={<AIChat />} />
+            <Route path="/ai-sdk" element={<AIChatSdk />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
 
-        {/* 兜底：跳仪表盘 */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
 
-      {/* 全局 Toast */}
       <ToastHost />
     </>
   )

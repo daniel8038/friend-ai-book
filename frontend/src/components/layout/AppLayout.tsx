@@ -4,10 +4,9 @@
  * - 顶栏展示当前用户，支持快捷退出
  * - Outlet 渲染子路由页面
  */
-import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth'
-import { authApi } from '@/api/auth'
+import { useProfile } from '@/hooks/queries/useUser'
 import { Avatar } from '@/components/ui/Basics'
 
 /** 导航配置（集中管理，便于扩展） */
@@ -17,25 +16,18 @@ const NAV_ITEMS = [
   { to: '/interactions', icon: '✦', label: '互动', hint: '点滴记录' },
   { to: '/reminders', icon: '⏰', label: '提醒', hint: '生日纪念日' },
   { to: '/stats', icon: '▤', label: '统计', hint: '数据分析' },
-  { to: '/ai', icon: '✨', label: 'AI 助手', hint: '对话管理' },
+  { to: '/ai', icon: '✨', label: 'AI 助手', hint: '手写 SSE' },
+  { to: '/ai-sdk', icon: '⚡', label: 'AI (SDK)', hint: 'Vercel AI SDK' },
 ]
 
 export default function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const user = useAuthStore((s) => s.user)
-  const setUser = useAuthStore((s) => s.setUser)
   const logout = useAuthStore((s) => s.logout)
 
-  // 首次进入拉取用户信息（本地缓存的 user 可能已过期）
-  useEffect(() => {
-    authApi
-      .profile()
-      .then(setUser)
-      .catch(() => {
-        /* 拦截器已处理 401 跳转 */
-      })
-  }, [setUser])
+  // 共享 profile query（与 Profile 页缓存复用）
+  useProfile()
 
   // 退出登录
   const handleLogout = () => {

@@ -1,21 +1,17 @@
 /**
- * 提醒中心：今日提醒（含未来 3 天）+ 近期提醒（未来 7 天）
+ * 提醒中心：今日 + 近期（TanStack Query）
  */
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { reminderApi } from '@/api/data'
 import type { Reminder } from '@/types'
 import { usePageEnter } from '@/hooks/useGsap'
 import { Empty, PageLoading, SectionTitle } from '@/components/ui/Basics'
 import { REMINDER_META } from '@/constants'
 import { daysUntil, fmtDate } from '@/utils/format'
+import { useTodayReminders, useUpcomingReminders } from '@/hooks/queries/useReminders'
 
-/** 提醒卡片 */
 function ReminderCard({ r }: { r: Reminder }) {
   const days = daysUntil(r.date)
   const meta = REMINDER_META[r.type] ?? { label: '自定义', emoji: '🔔' }
-
-  // 紧迫度配色
   const urgent = days <= 0
   const soon = days > 0 && days <= 3
 
@@ -59,19 +55,10 @@ function ReminderCard({ r }: { r: Reminder }) {
 
 export default function Reminders() {
   const pageRef = usePageEnter<HTMLDivElement>()
-  const [today, setToday] = useState<Reminder[] | null>(null)
-  const [upcoming, setUpcoming] = useState<Reminder[] | null>(null)
-
-  useEffect(() => {
-    reminderApi
-      .today()
-      .then((r) => setToday(r.list))
-      .catch(() => setToday([]))
-    reminderApi
-      .upcoming()
-      .then((r) => setUpcoming(r.list))
-      .catch(() => setUpcoming([]))
-  }, [])
+  const todayQ = useTodayReminders()
+  const upcomingQ = useUpcomingReminders()
+  const today = todayQ.data ?? null
+  const upcoming = upcomingQ.data ?? null
 
   return (
     <div ref={pageRef} className="page-enter max-w-4xl mx-auto">
@@ -80,7 +67,6 @@ export default function Reminders() {
         生日与纪念日提醒由系统每日定时扫描生成 · 为好友填写生日即可自动提醒
       </p>
 
-      {/* 今日提醒 */}
       <div className="fb-card p-5 mb-5" data-stagger>
         <SectionTitle>🔔 近在眼前（今日 + 未来 3 天）</SectionTitle>
         {today === null ? (
@@ -96,7 +82,6 @@ export default function Reminders() {
         )}
       </div>
 
-      {/* 近期提醒 */}
       <div className="fb-card p-5" data-stagger>
         <SectionTitle>📅 未来 7 天</SectionTitle>
         {upcoming === null ? (

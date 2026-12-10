@@ -1,46 +1,39 @@
 /**
- * 数据统计页：全维度社交圈分析
- * 复用图表组件：温度分布 / 互动趋势 / 平台分布
+ * 数据统计页：与 Dashboard 共享 TanStack Query 缓存
  */
-import { useEffect, useState } from 'react'
-import { statsApi } from '@/api/data'
-import type { PlatformDistItem, TemperatureDist, TrendPoint } from '@/types'
+import { lazy, Suspense } from 'react'
 import { usePageEnter } from '@/hooks/useGsap'
 import { PageLoading } from '@/components/ui/Basics'
-import TempBars from '@/components/charts/TempBars'
-import TrendChart from '@/components/charts/TrendChart'
-import PlatformDonut from '@/components/charts/PlatformDonut'
-import { toast } from '@/stores/toast'
+import { useTempDist, usePlatformDist, useInteractionTrend } from '@/hooks/queries/useStats'
+
+const TempBars = lazy(() => import('@/components/charts/TempBars'))
+const TrendChart = lazy(() => import('@/components/charts/TrendChart'))
+const PlatformDonut = lazy(() => import('@/components/charts/PlatformDonut'))
 
 export default function Stats() {
   const pageRef = usePageEnter<HTMLDivElement>()
-  const [tempDist, setTempDist] = useState<TemperatureDist | null>(null)
-  const [trend, setTrend] = useState<TrendPoint[] | null>(null)
-  const [platforms, setPlatforms] = useState<PlatformDistItem[] | null>(null)
+  const tempQ = useTempDist()
+  const trendQ = useInteractionTrend()
+  const platformQ = usePlatformDist()
 
-  useEffect(() => {
-    Promise.all([statsApi.tempDist(), statsApi.trend(), statsApi.platformDist()])
-      .then(([td, tr, pf]) => {
-        setTempDist(td)
-        // list 兜底为空数组：后端历史缓存可能返回 null，null 会让图表区永久转圈
-        setTrend(tr.list ?? [])
-        setPlatforms(pf.list ?? [])
-      })
-      .catch((e) => toast.error((e as Error).message))
-  }, [])
+  const tempDist = tempQ.data ?? null
+  const trend = trendQ.data ?? null
+  const platforms = platformQ.data ?? null
 
-  /** 温度健康度：热档（夯+热）占比 */
-  const tempTotal =
-    tempDist ? tempDist.hot + tempDist.warm + tempDist.mild + tempDist.cool + tempDist.cold : 0
-  const healthyPct = tempTotal > 0 ? Math.round(((tempDist!.hot + tempDist!.warm) / tempTotal) * 100) : 0
+  const tempTotal = tempDist
+    ? tempDist.hot + tempDist.warm + tempDist.mild + tempDist.cool + tempDist.cold
+    : 0
+  const healthyPct =
+    tempTotal > 0 ? Math.round((((tempDist!.hot + tempDist!.warm) / tempTotal) * 100)) : 0
   const trendTotal = trend?.reduce((s, d) => s + d.count, 0) ?? 0
 
   return (
     <div ref={pageRef} className="page-enter max-w-6xl mx-auto">
       <h1 className="text-xl font-bold mb-1">数据统计</h1>
-      <p className="text-xs text-fog-500 mb-7">用数据读懂你的社交圈（后端 Redis 缓存 5 分钟，指标有轻微延迟属正常）</p>
+      <p className="text-xs text-fog-500 mb-7">
+        用数据读懂你的社交圈（后端 Redis 缓存 5 分钟，前端 Query staleTime 对齐）
+      </p>
 
-      {/* 摘要行 */}
       <div className="grid grid-cols-3 gap-4 mb-5">
         <div data-stagger className="fb-card p-5">
           <p className="text-xs text-fog-500">关系健康度</p>
@@ -63,21 +56,38 @@ export default function Stats() {
         </div>
       </div>
 
-      {/* 图表区 */}
       <div className="grid lg:grid-cols-5 gap-4 mb-4">
         <div data-stagger className="fb-card p-5 lg:col-span-3">
           <h2 className="text-sm font-semibold mb-4">近 30 天互动趋势</h2>
-          {trend ? <TrendChart data={trend} /> : <PageLoading />}
+          {trend ? (
+            <Suspense fallback={<PageLoading />}>
+              <TrendChart data={trend} />
+            </Suspense>
+          ) : (
+            <PageLoading />
+          )}
         </div>
         <div data-stagger className="fb-card p-5 lg:col-span-2">
           <h2 className="text-sm font-semibold mb-4">关系温度分布</h2>
-          {tempDist ? <TempBars data={tempDist} /> : <PageLoading />}
+          {tempDist ? (
+            <Suspense fallback={<PageLoading />}>
+              <TempBars data={tempDist} />
+            </Suspense>
+          ) : (
+            <PageLoading />
+          )}
         </div>
       </div>
 
       <div data-stagger className="fb-card p-5">
         <h2 className="text-sm font-semibold mb-4">好友平台分布</h2>
-        {platforms ? <PlatformDonut data={platforms} /> : <PageLoading />}
+        {platforms ? (
+          <Suspense fallback={<PageLoading />}>
+            <PlatformDonut data={platforms} />
+          </Suspense>
+        ) : (
+          <PageLoading />
+        )}
       </div>
     </div>
   )

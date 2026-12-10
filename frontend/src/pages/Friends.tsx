@@ -1,8 +1,7 @@
 /**
- * 好友管理页：列表 + 筛选 + 增删改 + 好感度快调 + CSV 导入导出
- * 数据加载后卡片瀑布式交错入场（GSAP）
+ * 好友管理页：TanStack Query + memo 卡片 + 稳定 id key
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { friendApi } from '@/api/friends'
 import type { Friend, FriendQuery } from '@/types'
@@ -14,6 +13,12 @@ import FriendFormModal from '@/components/friends/FriendFormModal'
 import { toast } from '@/stores/toast'
 import { TEMP_META, favorToTemp } from '@/constants'
 import { fmtRelative } from '@/utils/format'
+import {
+  useAdjustFavor,
+  useDeleteFriend,
+  useFriendsList,
+  useImportFriends,
+} from '@/hooks/queries/useFriends'
 
 const SORTS: { value: string; label: string }[] = [
   { value: '', label: '默认排序' },
@@ -23,8 +28,7 @@ const SORTS: { value: string; label: string }[] = [
   { value: 'last_interact_desc', label: '最近互动' },
 ]
 
-/** 好友卡片 */
-function FriendCard({
+const FriendCard = memo(function FriendCard({
   friend,
   onEdit,
   onDelete,
@@ -40,7 +44,10 @@ function FriendCard({
   const [favor, setFavor] = useState(friend.favorability)
   const cardRef = useRef<HTMLDivElement>(null)
 
-  // 快调面板开关时轻量动画
+  useEffect(() => {
+    setFavor(friend.favorability)
+  }, [friend.favorability])
+
   useEffect(() => {
     if (!cardRef.current) return
     const panel = cardRef.current.querySelector('[data-favor-panel]')
@@ -78,20 +85,14 @@ function FriendCard({
         <TempBadge temp={friend.temperature} size="sm" />
       </div>
 
-      {/* 好感度 */}
       <div className="mt-3.5 flex items-center gap-2">
-        <button
-          className="text-xs shrink-0 heart"
-          title="快调好感度"
-          onClick={() => setAdjusting((v) => !v)}
-        >
+        <button className="text-xs shrink-0 heart" title="快调好感度" onClick={() => setAdjusting((v) => !v)}>
           {favor >= 75 ? '❤️' : favor >= 40 ? '💛' : '🤍'}
         </button>
         <FavorBar favor={favor} />
         <span className="text-xs tabular-nums text-fog-700 w-7 text-right">{favor}</span>
       </div>
 
-      {/* 快调面板 */}
       <div data-favor-panel className="hidden mt-3">
         <div className="flex items-center gap-2">
           <input
@@ -114,11 +115,11 @@ function FriendCard({
           </button>
         </div>
         <p className="mt-1 text-[10px]" style={{ color: TEMP_META[favorToTemp(favor)].color }}>
-          {TEMP_META[favorToTemp(favor)].emoji} 联动温度：{TEMP_META[favorToTemp(favor)].label} · {TEMP_META[favorToTemp(favor)].desc}
+          {TEMP_META[favorToTemp(favor)].emoji} 联动温度：{TEMP_META[favorToTemp(favor)].label} ·{' '}
+          {TEMP_META[favorToTemp(favor)].desc}
         </p>
       </div>
 
-      {/* 底部：最近互动 + 操作 */}
       <div className="mt-3 pt-3 border-t border-ink-700/50 flex items-center justify-between">
         <span className="text-[11px] text-fog-500">最近互动 {fmtRelative(friend.last_interact)}</span>
         <div className={`flex gap-1 transition-opacity ${hover ? 'opacity-100' : 'opacity-0'}`}>
@@ -144,19 +145,14 @@ function FriendCard({
       </div>
     </div>
   )
-}
+})
 
 export default function Friends() {
   const pageRef = usePageEnter<HTMLDivElement>()
-
-  // 列表数据
-  const [friends, setFriends] = useState<Friend[] | null>(null)
-  const [total, setTotal] = useState(0)
   const [query, setQuery] = useState<FriendQuery>({ page: 1, page_size: 12, keyword: '' })
-
-  // 搜索防抖
   const [keyword, setKeyword] = useState('')
   const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+
   useEffect(() => {
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
@@ -165,74 +161,58 @@ export default function Friends() {
     return () => clearTimeout(debounceRef.current)
   }, [keyword])
 
-  // 拉取列表
-  const load = useCallback(() => {
-    friendApi
-      .list(query)
-      .then((res) => {
-        setFriends(res.list)
-        setTotal(res.total)
-      })
-      .catch((e) => {
-        toast.error((e as Error).message)
-        setFriends([])
-      })
-  }, [query])
+  const listQ = useFriendsList(query)
+  const adjustFavorM = useAdjustFavor()
+  const deleteM = useDeleteFriend()
+  const importM = useImportFriends()
 
-  useEffect(load, [load])
-
-  // 卡片交错入场（数据变化时重播）
+  const friends = listQ.data?.list ?? null
+  const total = listQ.data?.total ?? 0
   const gridRef = useStaggerIn<HTMLDivElement>([friends])
 
-  // 弹窗状态
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Friend | null>(null)
   const [deleting, setDeleting] = useState<Friend | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  /** 调整好感度（联动温度，卡片就地刷新） */
-  const adjustFavor = async (f: Friend, v: number) => {
-    try {
-      const res = await friendApi.adjustFavor(f.id, v)
-      setFriends((list) =>
-        (list ?? []).map((it) =>
-          it.id === f.id ? { ...it, favorability: res.favorability, temperature: res.temperature } : it,
-        ),
-      )
-      toast.success(`已调整为 ${res.favorability} · 温度 ${res.temp_label}`)
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
+  useEffect(() => {
+    if (listQ.error) toast.error((listQ.error as Error).message)
+  }, [listQ.error])
+
+  const adjustFavor = (f: Friend, v: number) => {
+    adjustFavorM.mutate(
+      { id: f.id, favorability: v },
+      {
+        onSuccess: (res) => toast.success(`已调整为 ${res.favorability} · 温度 ${res.temp_label}`),
+        onError: (e) => toast.error((e as Error).message),
+      },
+    )
   }
 
-  /** 删除确认 */
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!deleting) return
-    try {
-      await friendApi.remove(deleting.id)
-      toast.success(`已删除好友「${deleting.name}」`)
-      setDeleting(null)
-      load()
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
+    deleteM.mutate(deleting.id, {
+      onSuccess: () => {
+        toast.success(`已删除好友「${deleting.name}」`)
+        setDeleting(null)
+      },
+      onError: (e) => toast.error((e as Error).message),
+    })
   }
 
-  /** CSV 导入 */
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    e.target.value = '' // 允许重复选择同一文件
+    e.target.value = ''
     if (!file) return
-    try {
-      const result = await friendApi.importCsv(file)
-      toast.success(`导入完成：成功 ${result.success_count} 条` + (result.failed_rows.length > 0 ? `，失败 ${result.failed_rows.length} 条` : ''))
-      if (result.failed_rows.length > 0) {
-        console.warn('导入失败行：', result.failed_rows)
-      }
-      load()
-    } catch (err) {
-      toast.error((err as Error).message)
-    }
+    importM.mutate(file, {
+      onSuccess: (result) => {
+        toast.success(
+          `导入完成：成功 ${result.success_count} 条` +
+            (result.failed_rows.length > 0 ? `，失败 ${result.failed_rows.length} 条` : ''),
+        )
+      },
+      onError: (err) => toast.error((err as Error).message),
+    })
   }
 
   const tempFilters: { value: number; label: string }[] = [
@@ -246,7 +226,6 @@ export default function Friends() {
 
   return (
     <div ref={pageRef} className="page-enter max-w-6xl mx-auto">
-      {/* 标题 + 主操作 */}
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="text-xl font-bold">好友管理</h1>
@@ -254,11 +233,16 @@ export default function Friends() {
         </div>
         <div className="flex items-center gap-2.5">
           <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={handleImport} />
-          <button className="fb-btn-ghost" onClick={() => fileRef.current?.click()}>📥 导入</button>
+          <button className="fb-btn-ghost" onClick={() => fileRef.current?.click()}>
+            📥 导入
+          </button>
           <button
             className="fb-btn-ghost"
             onClick={() =>
-              friendApi.exportCsv().then(() => toast.success('CSV 已开始下载')).catch((e) => toast.error((e as Error).message))
+              friendApi
+                .exportCsv()
+                .then(() => toast.success('CSV 已开始下载'))
+                .catch((e) => toast.error((e as Error).message))
             }
           >
             📤 导出
@@ -275,7 +259,6 @@ export default function Friends() {
         </div>
       </div>
 
-      {/* 工具栏：搜索 + 温度筛选 + 排序 */}
       <div className="fb-card p-3 mb-5 flex flex-wrap items-center gap-3" data-stagger>
         <div className="relative flex-1 min-w-48">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fog-300 text-sm">🔍</span>
@@ -304,23 +287,34 @@ export default function Friends() {
         <select
           className="fb-input w-40"
           value={query.sort ?? ''}
-          onChange={(e) => setQuery((q) => ({ ...q, sort: (e.target.value || undefined) as FriendQuery['sort'] ?? undefined, page: 1 }))}
+          onChange={(e) =>
+            setQuery((q) => ({
+              ...q,
+              sort: (e.target.value || undefined) as FriendQuery['sort'] | undefined,
+              page: 1,
+            }))
+          }
         >
           {SORTS.map((s) => (
-            <option key={s.label} value={s.value}>{s.label}</option>
+            <option key={s.label} value={s.value}>
+              {s.label}
+            </option>
           ))}
         </select>
       </div>
 
-      {/* 卡片网格 */}
-      {friends === null ? (
+      {listQ.isLoading && !friends ? (
         <PageLoading text="加载好友列表…" />
-      ) : friends.length === 0 ? (
+      ) : !friends || friends.length === 0 ? (
         <div className="fb-card">
           <Empty
             icon={keyword || query.temperature ? '🔍' : '🌱'}
             title={keyword || query.temperature ? '没有符合条件的好友' : '还没有好友'}
-            hint={keyword || query.temperature ? '换个关键词或温度档位试试' : '点击右上角「添加好友」开始记录你的社交圈'}
+            hint={
+              keyword || query.temperature
+                ? '换个关键词或温度档位试试'
+                : '点击右上角「添加好友」开始记录你的社交圈'
+            }
           />
         </div>
       ) : (
@@ -347,15 +341,8 @@ export default function Friends() {
         onChange={(p) => setQuery((q) => ({ ...q, page: p }))}
       />
 
-      {/* 创建/编辑弹窗 */}
-      <FriendFormModal
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        friend={editing}
-        onSaved={load}
-      />
+      <FriendFormModal open={formOpen} onClose={() => setFormOpen(false)} friend={editing} onSaved={() => {}} />
 
-      {/* 删除确认 */}
       <Modal
         open={!!deleting}
         onClose={() => setDeleting(null)}
@@ -363,8 +350,12 @@ export default function Friends() {
         width="max-w-sm"
         footer={
           <>
-            <button className="fb-btn-ghost" onClick={() => setDeleting(null)}>再想想</button>
-            <button className="fb-btn-danger" onClick={confirmDelete}>确认删除</button>
+            <button className="fb-btn-ghost" onClick={() => setDeleting(null)}>
+              再想想
+            </button>
+            <button className="fb-btn-danger" onClick={confirmDelete}>
+              确认删除
+            </button>
           </>
         }
       >

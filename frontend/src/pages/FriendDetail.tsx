@@ -1,21 +1,21 @@
 /**
- * 好友详情页
- * - 顶部档案卡：头像、基本信息、好感度滑块（联动温度展示）
- * - 平台账号管理：列表 + 添加
- * - 互动时间线：按时间倒序 + 新增互动
+ * 好友详情：detail + interactions 并行 Query
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { friendApi } from '@/api/friends'
-import { interactionApi } from '@/api/data'
-import type { Account, Friend, Interaction, Temperature } from '@/types'
+import type { Temperature } from '@/types'
 import { usePageEnter } from '@/hooks/useGsap'
 import { Avatar, Empty, FavorBar, PageLoading, TempBadge } from '@/components/ui/Basics'
 import { toast } from '@/stores/toast'
 import { GENDER_META, INTERACT_META, PLATFORM_META, TEMP_META, favorToTemp } from '@/constants'
 import { fmtDate, fmtDateTime, fmtRelative } from '@/utils/format'
+import {
+  useAddAccount,
+  useAdjustFavor,
+  useFriendDetail,
+} from '@/hooks/queries/useFriends'
+import { useCreateInteraction, useInteractions } from '@/hooks/queries/useInteractions'
 
-/** 档案字段小卡 */
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-3 rounded-xl bg-ink-900/60 border border-ink-700/50">
@@ -31,92 +31,78 @@ export default function FriendDetail() {
   const navigate = useNavigate()
   const pageRef = usePageEnter<HTMLDivElement>([friendId])
 
-  const [friend, setFriend] = useState<Friend | null>(null)
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [interactions, setInteractions] = useState<Interaction[] | null>(null)
-  const [notFound, setNotFound] = useState(false)
-  const [favor, setFavor] = useState(50)
+  const detailQ = useFriendDetail(friendId)
+  const interactionsQ = useInteractions(friendId, 1, 50)
+  const adjustFavorM = useAdjustFavor()
+  const addAccountM = useAddAccount()
+  const createInteractionM = useCreateInteraction()
 
-  // 新账号表单
+  const friend = detailQ.data
+  const accounts = friend?.accounts ?? []
+  const interactions = interactionsQ.data?.list ?? null
+
+  const [favor, setFavor] = useState(50)
   const [accPlatform, setAccPlatform] = useState('wechat')
   const [accAccount, setAccAccount] = useState('')
   const [accRemark, setAccRemark] = useState('')
-
-  // 新互动表单
   const [itType, setItType] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
   const [itContent, setItContent] = useState('')
   const [itMood, setItMood] = useState('')
-  const [submitting, setSubmitting] = useState(false)
 
-  const load = useCallback(() => {
-    friendApi
-      .detail(friendId)
-      .then((f) => {
-        setFriend(f)
-        setFavor(f.favorability)
-        setAccounts(f.accounts ?? [])
-        return interactionApi.list(friendId, 1, 50)
-      })
-      .then((res) => setInteractions(res.list))
-      .catch((e) => {
-        setNotFound(true)
-        toast.error((e as Error).message)
-      })
-  }, [friendId])
+  useEffect(() => {
+    if (friend) setFavor(friend.favorability)
+  }, [friend])
 
-  useEffect(load, [load])
-
-  if (notFound) {
+  if (detailQ.isError) {
     return (
       <div className="fb-card p-12 text-center">
         <Empty icon="🫥" title="好友不存在或已被删除" hint="可能已被其他端删除" />
-        <Link to="/friends" className="fb-btn-primary mt-2">返回好友列表</Link>
+        <Link to="/friends" className="fb-btn-primary mt-2">
+          返回好友列表
+        </Link>
       </div>
     )
   }
   if (!friend) return <PageLoading text="加载好友档案…" />
 
-  /** 调整好感度 */
-  const adjustFavor = async (v: number) => {
-    try {
-      const res = await friendApi.adjustFavor(friendId, v)
-      setFriend((f) => (f ? { ...f, favorability: res.favorability, temperature: res.temperature } : f))
-      toast.success(`好感度 ${res.favorability} · 温度 ${res.temp_label}`)
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
+  const adjustFavor = (v: number) => {
+    adjustFavorM.mutate(
+      { id: friendId, favorability: v },
+      {
+        onSuccess: (res) => toast.success(`好感度 ${res.favorability} · 温度 ${res.temp_label}`),
+        onError: (e) => toast.error((e as Error).message),
+      },
+    )
   }
 
-  /** 添加平台账号 */
-  const addAccount = async () => {
+  const addAccount = () => {
     if (!accAccount.trim()) return toast.error('账号不能为空')
-    try {
-      await friendApi.addAccount(friendId, { platform: accPlatform, account: accAccount.trim(), remark: accRemark })
-      const res = await friendApi.accounts(friendId)
-      setAccounts(res.list)
-      setAccAccount('')
-      setAccRemark('')
-      toast.success('账号已添加')
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
+    addAccountM.mutate(
+      { id: friendId, payload: { platform: accPlatform, account: accAccount.trim(), remark: accRemark } },
+      {
+        onSuccess: () => {
+          setAccAccount('')
+          setAccRemark('')
+          toast.success('账号已添加')
+        },
+        onError: (e) => toast.error((e as Error).message),
+      },
+    )
   }
 
-  /** 记录互动（联动温度刷新） */
-  const addInteraction = async () => {
+  const addInteraction = () => {
     if (!itContent.trim()) return toast.error('写点什么吧')
-    setSubmitting(true)
-    try {
-      await interactionApi.create({ friend_id: friendId, type: itType, content: itContent.trim(), mood: itMood.trim() })
-      toast.success('互动已记录')
-      setItContent('')
-      setItMood('')
-      load() // 好感度/温度/最近互动都会联动，整页刷新
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSubmitting(false)
-    }
+    createInteractionM.mutate(
+      { friend_id: friendId, type: itType, content: itContent.trim(), mood: itMood.trim() },
+      {
+        onSuccess: () => {
+          toast.success('互动已记录')
+          setItContent('')
+          setItMood('')
+        },
+        onError: (e) => toast.error((e as Error).message),
+      },
+    )
   }
 
   const previewTemp: Temperature = favorToTemp(favor)
@@ -127,7 +113,6 @@ export default function FriendDetail() {
         ← 返回
       </button>
 
-      {/* ===== 档案头卡 ===== */}
       <div className="fb-card p-6 relative overflow-hidden" data-stagger>
         <div
           className="absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl opacity-15"
@@ -148,17 +133,19 @@ export default function FriendDetail() {
             </div>
             {friend.bio && <p className="mt-2 text-sm text-fog-700">{friend.bio}</p>}
             <p className="mt-2 text-xs text-fog-500">
-              {GENDER_META[friend.gender]} · 认识于 {friend.meet_scene || '未知场景'} · 最近互动 {fmtRelative(friend.last_interact)}
+              {GENDER_META[friend.gender]} · 认识于 {friend.meet_scene || '未知场景'} · 最近互动{' '}
+              {fmtRelative(friend.last_interact)}
             </p>
           </div>
         </div>
 
-        {/* 好感度调整区 */}
         <div className="relative mt-6 p-4 rounded-xl bg-ink-900/70 border border-ink-600/50">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs text-fog-500">好感度 · 拖动后自动保存并联动温度</span>
             <div className="flex items-center gap-2">
-              <span className="text-lg font-bold tabular-nums" style={{ color: TEMP_META[previewTemp].color }}>{favor}</span>
+              <span className="text-lg font-bold tabular-nums" style={{ color: TEMP_META[previewTemp].color }}>
+                {favor}
+              </span>
               <TempBadge temp={previewTemp} size="sm" />
             </div>
           </div>
@@ -173,10 +160,11 @@ export default function FriendDetail() {
             className="w-full accent-brand-500 cursor-pointer"
             aria-label="好感度"
           />
-          <div className="mt-2"><FavorBar favor={favor} /></div>
+          <div className="mt-2">
+            <FavorBar favor={favor} />
+          </div>
         </div>
 
-        {/* 字段网格 */}
         <div className="relative mt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5">
           <Field label="生日" value={friend.birthday ? fmtDate(friend.birthday) : ''} />
           <Field label="手机号" value={friend.phone} />
@@ -189,9 +177,7 @@ export default function FriendDetail() {
         </div>
       </div>
 
-      {/* ===== 两栏：账号 + 互动 ===== */}
       <div className="mt-5 grid lg:grid-cols-5 gap-5">
-        {/* 平台账号 */}
         <div className="fb-card p-5 lg:col-span-2" data-stagger>
           <h2 className="text-sm font-semibold mb-4">平台账号（{accounts.length}）</h2>
           <ul className="flex flex-col gap-2">
@@ -210,28 +196,39 @@ export default function FriendDetail() {
             ))}
           </ul>
 
-          {/* 添加账号 */}
           <div className="mt-4 pt-4 border-t border-ink-700/50 flex flex-col gap-2">
             <div className="flex gap-2">
               <select className="fb-input w-28 shrink-0" value={accPlatform} onChange={(e) => setAccPlatform(e.target.value)}>
                 {Object.entries(PLATFORM_META).map(([k, v]) => (
-                  <option key={k} value={k}>{v.emoji} {v.label}</option>
+                  <option key={k} value={k}>
+                    {v.emoji} {v.label}
+                  </option>
                 ))}
               </select>
-              <input className="fb-input flex-1" placeholder="账号" value={accAccount} onChange={(e) => setAccAccount(e.target.value)} />
+              <input
+                className="fb-input flex-1"
+                placeholder="账号"
+                value={accAccount}
+                onChange={(e) => setAccAccount(e.target.value)}
+              />
             </div>
             <div className="flex gap-2">
-              <input className="fb-input flex-1" placeholder="备注（可选）" value={accRemark} onChange={(e) => setAccRemark(e.target.value)} />
-              <button className="fb-btn-primary shrink-0" onClick={addAccount}>添加</button>
+              <input
+                className="fb-input flex-1"
+                placeholder="备注（可选）"
+                value={accRemark}
+                onChange={(e) => setAccRemark(e.target.value)}
+              />
+              <button className="fb-btn-primary shrink-0" onClick={addAccount} disabled={addAccountM.isPending}>
+                添加
+              </button>
             </div>
           </div>
         </div>
 
-        {/* 互动时间线 */}
         <div className="fb-card p-5 lg:col-span-3" data-stagger>
           <h2 className="text-sm font-semibold mb-4">互动时间线</h2>
 
-          {/* 新增互动 */}
           <div className="p-4 rounded-xl bg-ink-900/70 border border-ink-600/50 mb-5">
             <div className="flex gap-2 mb-2.5 flex-wrap">
               {Object.entries(INTERACT_META).map(([k, v]) => (
@@ -262,14 +259,17 @@ export default function FriendDetail() {
                 value={itMood}
                 onChange={(e) => setItMood(e.target.value)}
               />
-              <button className="fb-btn-primary shrink-0" onClick={addInteraction} disabled={submitting}>
-                {submitting ? '…' : '记录'}
+              <button
+                className="fb-btn-primary shrink-0"
+                onClick={addInteraction}
+                disabled={createInteractionM.isPending}
+              >
+                {createInteractionM.isPending ? '…' : '记录'}
               </button>
             </div>
           </div>
 
-          {/* 时间线列表 */}
-          {interactions === null ? (
+          {interactions === null || interactionsQ.isLoading ? (
             <PageLoading />
           ) : interactions.length === 0 ? (
             <Empty icon="✦" title="还没有互动记录" hint="记录每一次聊天、见面，让关系有迹可循" />
@@ -279,7 +279,6 @@ export default function FriendDetail() {
                 const meta = INTERACT_META[it.type]
                 return (
                   <li key={it.id} className="ml-5 relative">
-                    {/* 节点 */}
                     <span
                       className="absolute -left-[30px] top-0.5 h-4 w-4 rounded-full border-2 bg-ink-950"
                       style={{ borderColor: meta.color, background: `${meta.color}33` }}
