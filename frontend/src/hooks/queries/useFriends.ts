@@ -85,16 +85,18 @@ export function useAdjustFavor() {
     mutationFn: ({ id, favorability }: { id: number; favorability: number }) =>
       friendApi.adjustFavor(id, favorability),
     onSuccess: (res, { id }) => {
-      qc.setQueriesData({ queryKey: queryKeys.friends.lists() }, (old: unknown) => {
-        if (!old || typeof old !== 'object' || !('list' in old)) return old
-        const data = old as { list: Array<{ id: number; favorability: number; temperature: number }> }
-        return {
-          ...data,
-          list: data.list.map((f) =>
-            f.id === id ? { ...f, favorability: res.favorability, temperature: res.temperature } : f,
-          ),
-        }
-      })
+      if (res) {
+        qc.setQueriesData({ queryKey: queryKeys.friends.lists() }, (old: unknown) => {
+          if (!old || typeof old !== 'object' || !('list' in old)) return old
+          const data = old as { list: Array<{ id: number; favorability: number; temperature: number }> }
+          return {
+            ...data,
+            list: data.list.map((f) =>
+              f.id === id ? { ...f, favorability: res.favorability, temperature: res.temperature } : f,
+            ),
+          }
+        })
+      }
       void qc.invalidateQueries({ queryKey: queryKeys.friends.detail(id) })
       void qc.invalidateQueries({ queryKey: queryKeys.stats.all })
       void qc.invalidateQueries({ queryKey: queryKeys.friends.cold() })

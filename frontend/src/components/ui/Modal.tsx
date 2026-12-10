@@ -5,6 +5,7 @@
  * - Esc 关闭 / 点击遮罩关闭 / 锁定 body 滚动
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import gsap from 'gsap'
 import { prefersReducedMotion } from '@/hooks/useGsap'
 
@@ -77,8 +78,9 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
 
   if (!mounted) return null
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  // 挂到 body，避免被布局里 overflow / sticky 顶栏盖住
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
       {/* 遮罩 */}
       <div
         ref={backdropRef}
@@ -111,6 +113,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

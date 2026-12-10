@@ -1,6 +1,7 @@
 package initialize
 
 import (
+	"book/internal/config"
 	"book/internal/repository"
 	"book/internal/service"
 
@@ -20,13 +21,13 @@ type Container struct {
 	FriendRepo *repository.FriendRepo
 }
 
-func InitContainer(db *gorm.DB, logger *zap.Logger) *Container {
+func InitContainer(db *gorm.DB, logger *zap.Logger, jwtCfg *config.JWTConfig) *Container {
 	// ===== Repository =====
 	userRepo := repository.NewUserRepo(db)
 	friendRepo := repository.NewFriendRepo(db)
 
 	// ===== Service =====
-	userService := service.NewUserService(userRepo)
+	userService := service.NewUserService(userRepo, jwtCfg)
 	friendService := service.NewFriendService(friendRepo, logger)
 
 	return &Container{

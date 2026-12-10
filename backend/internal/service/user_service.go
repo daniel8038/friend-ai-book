@@ -18,8 +18,8 @@ type UserService struct {
 	jwtCfg   *config.JWTConfig
 }
 
-func NewUserService(userRepo *repository.UserRepo) *UserService {
-	return &UserService{userRepo: userRepo}
+func NewUserService(userRepo *repository.UserRepo, jwtCfg *config.JWTConfig) *UserService {
+	return &UserService{userRepo: userRepo, jwtCfg: jwtCfg}
 }
 
 // 注册入参
@@ -68,7 +68,7 @@ type LoginOutput struct {
 	ExpiresAt int64  `json:"expires_at"` // 过期时间戳（秒）
 }
 
-func (us *UserService) Login(c *gin.Context, username, password string) (*LoginOutput, error) {
+func (us *UserService) Login(c *gin.Context, username string, password string) (*LoginOutput, error) {
 	// 判断输入有没有问题
 	if len(username) < 3 || len(password) < 6 {
 		return nil, errors.New("用户名至少3位，密码至少6位")
@@ -87,6 +87,7 @@ func (us *UserService) Login(c *gin.Context, username, password string) (*LoginO
 	if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)) != nil {
 		return nil, errors.New("用户名或密码错误")
 	}
+
 	// 密码正确的话 生成jwt token
 	token, expiresAt, err := utils.GenerateToken(
 		us.jwtCfg.Secret, us.jwtCfg.Issuer, user.ID, user.Username, us.jwtCfg.ExpireHours)

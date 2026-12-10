@@ -242,7 +242,21 @@ func (h *FriendHandler) AdjustFavorability(c *gin.Context) {
 		response.FailWithMsg(c, errcode.InternalError, err.Error())
 		return
 	}
-	response.OKWithMsg(c, nil, "更新成功")
+	// 前端 useAdjustFavor 会读 data.favorability / temperature，不能返回 null
+	friend, err := h.friendSvc.GetByID(c, userID, uint(friendID))
+	if err != nil {
+		response.OKWithMsg(c, gin.H{
+			"favorability": req.Favorability,
+			"temperature":  service.FavorToTemperature(req.Favorability),
+			"temp_label":   service.FavorToTemperature(req.Favorability).Label(),
+		}, "好感度已调整")
+		return
+	}
+	response.OK(c, gin.H{
+		"favorability": friend.Favorability,
+		"temperature":  friend.Temperature,
+		"temp_label":   friend.Temperature.Label(),
+	})
 }
 
 // ListCold 关系变凉的好友列表

@@ -27,7 +27,12 @@ export const useAuthStore = create<AuthState>()(
       expiresAt: null,
       user: null,
 
-      setAuth: (token, expiresAt) => set({ token, expiresAt }),
+      setAuth: (token, expiresAt) => {
+        // axios / SSE 读的是 fb_token；必须在跳转前同步写入，
+        // 不能只靠 persist 的 onRehydrate（那只在页面刷新恢复时跑）
+        localStorage.setItem('fb_token', token)
+        set({ token, expiresAt })
+      },
       setUser: (user) => set({ user }),
       logout: () => {
         set({ token: null, expiresAt: null, user: null })
