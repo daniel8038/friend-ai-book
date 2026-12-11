@@ -1,0 +1,1021 @@
+basePath: /
+definitions:
+  book_internal_pkg_response.Response:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+    type: object
+  book_internal_service.AccountParam:
+    properties:
+      account:
+        description: 账号
+        type: string
+      platform:
+        description: wechat/qq/douyin/xhs/bilibili/phone/email/custom
+        type: string
+      remark:
+        description: 备注
+        type: string
+    type: object
+  internal_handler.AddAccountReq:
+    properties:
+      account:
+        type: string
+      platform:
+        type: string
+      remark:
+        type: string
+    required:
+    - account
+    - platform
+    type: object
+  internal_handler.AdjustFavorReq:
+    properties:
+      favorability:
+        maximum: 100
+        minimum: 0
+        type: integer
+    required:
+    - favorability
+    type: object
+  internal_handler.ChangePasswordReq:
+    properties:
+      new_password:
+        description: 新密码
+        maxLength: 128
+        minLength: 6
+        type: string
+      old_password:
+        description: 旧密码
+        type: string
+    required:
+    - new_password
+    - old_password
+    type: object
+  internal_handler.CreateFriendReq:
+    properties:
+      accounts:
+        description: 平台账号
+        items:
+          $ref: '#/definitions/book_internal_service.AccountParam'
+        type: array
+      bio:
+        description: 简介
+        maxLength: 255
+        type: string
+      birthday:
+        description: 生日
+        type: string
+      email:
+        description: 邮箱
+        type: string
+      favorability:
+        description: 好感度
+        maximum: 100
+        minimum: 0
+        type: integer
+      gender:
+        description: 性别
+        enum:
+        - 0
+        - 1
+        - 2
+        type: integer
+      group_ids:
+        description: 分组
+        items:
+          type: integer
+        type: array
+      location:
+        description: 城市
+        maxLength: 64
+        type: string
+      mbti:
+        description: MBTI
+        type: string
+      meet_scene:
+        description: 认识场景
+        maxLength: 128
+        type: string
+      name:
+        description: 姓名
+        maxLength: 64
+        minLength: 1
+        type: string
+      occupation:
+        description: 职业
+        maxLength: 64
+        type: string
+      phone:
+        description: 手机号（宽松校验：兼容 138xxx / +86138xxx 两种写法）
+        maxLength: 20
+        type: string
+      remark:
+        description: 备注
+        maxLength: 64
+        type: string
+      tag_ids:
+        description: 标签
+        items:
+          type: integer
+        type: array
+    required:
+    - group_ids
+    - name
+    - tag_ids
+    type: object
+  internal_handler.CreateGroupReq:
+    properties:
+      name:
+        description: 分组名
+        maxLength: 64
+        minLength: 1
+        type: string
+      sort_order:
+        description: 排序值
+        type: integer
+    required:
+    - name
+    type: object
+  internal_handler.CreateInteractionReq:
+    properties:
+      content:
+        description: 内容摘要
+        type: string
+      friend_id:
+        description: 好友 ID
+        type: integer
+      interact_at:
+        description: 互动时间（缺省为当前）
+        type: string
+      is_memory:
+        description: 是否记忆卡片
+        type: boolean
+      location:
+        description: 地点
+        maxLength: 128
+        type: string
+      memory_title:
+        description: 记忆卡片标题
+        maxLength: 64
+        type: string
+      mood:
+        description: 心情
+        maxLength: 32
+        type: string
+      photo_urls:
+        description: 照片列表
+        items:
+          type: string
+        type: array
+      type:
+        description: 互动类型 1-6
+        maximum: 6
+        minimum: 0
+        type: integer
+    required:
+    - friend_id
+    type: object
+  internal_handler.CreateTagReq:
+    properties:
+      color:
+        description: '颜色（如 #409EFF）'
+        maxLength: 16
+        type: string
+      name:
+        description: 标签名
+        maxLength: 32
+        minLength: 1
+        type: string
+    required:
+    - name
+    type: object
+  internal_handler.LoginReq:
+    properties:
+      password:
+        maxLength: 128
+        minLength: 6
+        type: string
+      username:
+        maxLength: 64
+        minLength: 3
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  internal_handler.RegisterReq:
+    properties:
+      nickname:
+        description: 昵称（可选）
+        maxLength: 64
+        type: string
+      password:
+        description: 密码
+        maxLength: 128
+        minLength: 6
+        type: string
+      username:
+        description: 用户名
+        maxLength: 64
+        minLength: 3
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  internal_handler.UpdateFriendReq:
+    properties:
+      bio:
+        type: string
+      email:
+        type: string
+      group_ids:
+        items:
+          type: integer
+        type: array
+      location:
+        type: string
+      mbti:
+        type: string
+      name:
+        maxLength: 64
+        minLength: 1
+        type: string
+      occupation:
+        type: string
+      phone:
+        type: string
+      remark:
+        maxLength: 64
+        type: string
+      tag_ids:
+        items:
+          type: integer
+        type: array
+    type: object
+  internal_handler.UpdateGroupReq:
+    properties:
+      name:
+        maxLength: 64
+        minLength: 1
+        type: string
+      sort_order:
+        description: 指针区分是否传入
+        type: integer
+    type: object
+  internal_handler.UpdateInteractionReq:
+    properties:
+      content:
+        type: string
+      interact_at:
+        type: string
+      location:
+        type: string
+      mood:
+        type: string
+      type:
+        maximum: 6
+        minimum: 0
+        type: integer
+    type: object
+  internal_handler.UpdateProfileReq:
+    properties:
+      avatar:
+        maxLength: 255
+        type: string
+      bio:
+        maxLength: 255
+        type: string
+      nickname:
+        maxLength: 64
+        type: string
+    type: object
+info:
+  contact: {}
+  description: FriendBook 学习项目接口文档
+  title: Book API
+  version: 1.0.0
+paths:
+  /api/v1/friends:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      - description: 关键词（姓名/备注/手机号）
+        in: query
+        name: keyword
+        type: string
+      - description: 分组ID
+        in: query
+        name: group_id
+        type: integer
+      - description: 标签ID
+        in: query
+        name: tag_id
+        type: integer
+      - description: 关系温度 1夯 2热 3温 4凉 5拉
+        in: query
+        name: temperature
+        type: integer
+      - description: 最低好感度
+        in: query
+        name: min_favor
+        type: integer
+      - description: 最高好感度
+        in: query
+        name: max_favor
+        type: integer
+      - description: 排序
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 好友列表
+      tags:
+      - 好友管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.CreateFriendReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 创建好友
+      tags:
+      - 好友管理
+  /api/v1/friends/{id}:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 删除好友
+      tags:
+      - 好友管理
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 查询好友详情
+      tags:
+      - 好友管理
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 更新内容
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.UpdateFriendReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 更新好友
+      tags:
+      - 好友管理
+  /api/v1/friends/{id}/accounts:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 获取好友平台账号
+      tags:
+      - 好友管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 账号信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.AddAccountReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 添加平台账号
+      tags:
+      - 好友管理
+  /api/v1/friends/{id}/accounts/{accountId}:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 账号ID
+        in: path
+        name: accountId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 删除平台账号
+      tags:
+      - 好友管理
+  /api/v1/friends/{id}/favorability:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 好感度
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.AdjustFavorReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 调整好感度
+      tags:
+      - 好友管理
+  /api/v1/friends/cold:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 关系变凉好友列表
+      tags:
+      - 好友管理
+  /api/v1/friends/search:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 关键词
+        in: query
+        name: keyword
+        required: true
+        type: string
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 搜索好友
+      tags:
+      - 好友管理
+  /api/v1/groups:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 分组列表
+      tags:
+      - 分组管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 分组信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.CreateGroupReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 创建分组
+      tags:
+      - 分组管理
+  /api/v1/groups/{id}:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 分组ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 删除分组
+      tags:
+      - 分组管理
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 分组ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 更新内容
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.UpdateGroupReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 更新分组
+      tags:
+      - 分组管理
+  /api/v1/interactions:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 好友ID（可选，筛选该好友）
+        in: query
+        name: friend_id
+        type: integer
+      - default: 1
+        description: 页码
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 互动记录列表
+      tags:
+      - 互动记录
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 互动信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.CreateInteractionReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 创建互动记录
+      tags:
+      - 互动记录
+  /api/v1/interactions/{id}:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 互动ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 删除互动记录
+      tags:
+      - 互动记录
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 互动ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 更新内容
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.UpdateInteractionReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 更新互动记录
+      tags:
+      - 互动记录
+  /api/v1/tags:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 标签列表
+      tags:
+      - 标签管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 标签信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.CreateTagReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 创建标签
+      tags:
+      - 标签管理
+  /api/v1/tags/{id}:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 标签ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 删除标签
+      tags:
+      - 标签管理
+  /api/v1/users/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 登录信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.LoginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 用户登录
+      tags:
+      - 用户
+  /api/v1/users/password:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 密码信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.ChangePasswordReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 修改密码
+      tags:
+      - 用户
+  /api/v1/users/profile:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 获取个人信息
+      tags:
+      - 用户
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 个人信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.UpdateProfileReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 修改个人信息
+      tags:
+      - 用户
+  /api/v1/users/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.RegisterReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 用户注册
+      tags:
+      - 用户
+securityDefinitions:
+  BearerAuth:
+    description: JWT，格式：Bearer {token}
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

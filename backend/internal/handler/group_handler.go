@@ -27,6 +27,14 @@ type CreateGroupReq struct {
 }
 
 // Create 创建分组
+// @Summary 创建分组
+// @Tags 分组管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body CreateGroupReq true "分组信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/groups [post]
 func (h *GroupHandler) Create(c *gin.Context) {
 	var req CreateGroupReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -50,6 +58,15 @@ type UpdateGroupReq struct {
 }
 
 // Update 更新分组
+// @Summary 更新分组
+// @Tags 分组管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "分组ID"
+// @Param body body UpdateGroupReq true "更新内容"
+// @Success 200 {object} response.Response
+// @Router /api/v1/groups/{id} [put]
 func (h *GroupHandler) Update(c *gin.Context) {
 	groupID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -75,6 +92,13 @@ func (h *GroupHandler) Update(c *gin.Context) {
 }
 
 // Delete 删除分组
+// @Summary 删除分组
+// @Tags 分组管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "分组ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/groups/{id} [delete]
 func (h *GroupHandler) Delete(c *gin.Context) {
 	groupID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -91,6 +115,12 @@ func (h *GroupHandler) Delete(c *gin.Context) {
 }
 
 // List 分组列表
+// @Summary 分组列表
+// @Tags 分组管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} response.Response
+// @Router /api/v1/groups [get]
 func (h *GroupHandler) List(c *gin.Context) {
 	userID := c.GetUint("user_id")
 

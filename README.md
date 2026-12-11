@@ -10,7 +10,8 @@ book/
     ├── cmd/                         # 一个项目可能有多个入口 多个 server
     │   └── server/                  # 程序入口：启动与编排
     ├── configs/                     # 配置文件
-    ├── docs/                        # 接口文档（如 Swagger）
+    ├── docs/                        # Swagger 生成物（docs.go / swagger.json / yaml）
+    ├── sdocs/                       # 学习笔记与说明（含 swagger使用.md）
     └── internal/                    # 私有业务代码（不可被外部 import）
         ├── ai/                      # AI Agent 能力
         ├── config/                  # 配置加载

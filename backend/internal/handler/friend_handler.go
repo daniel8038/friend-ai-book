@@ -41,6 +41,14 @@ type CreateFriendReq struct {
 }
 
 // Create 创建好友
+// @Summary 创建好友
+// @Tags 好友管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body CreateFriendReq true "好友信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends [post]
 func (h *FriendHandler) Create(c *gin.Context) {
 	// 取出req
 	var req CreateFriendReq
@@ -84,6 +92,13 @@ func (h *FriendHandler) Create(c *gin.Context) {
 }
 
 // GetByID 按路径里的好友 id 查详情（必须是当前登录用户自己的好友）
+// @Summary 查询好友详情
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id} [get]
 func (h *FriendHandler) GetByID(c *gin.Context) {
 	// c.Param("id")：从路由 /friends/:id 取出路径参数，得到字符串
 	// strconv.ParseUint(s, 10, 64)：把字符串按 10 进制解析成无符号整数；解析失败说明 id 不合法
@@ -108,6 +123,22 @@ func (h *FriendHandler) GetByID(c *gin.Context) {
 	// response.OK：成功，把 friend 放进统一响应的 data 里返回
 	response.OK(c, friend)
 }
+// List 好友列表（分页 + 多条件筛选）
+// @Summary 好友列表
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param page query int false "页码" default(1)
+// @Param page_size query int false "每页条数" default(10)
+// @Param keyword query string false "关键词（姓名/备注/手机号）"
+// @Param group_id query int false "分组ID"
+// @Param tag_id query int false "标签ID"
+// @Param temperature query int false "关系温度 1夯 2热 3温 4凉 5拉"
+// @Param min_favor query int false "最低好感度"
+// @Param max_favor query int false "最高好感度"
+// @Param sort query string false "排序"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends [get]
 func (h *FriendHandler) List(c *gin.Context) {
 	userID := c.GetUint("user_id")
 
@@ -147,6 +178,16 @@ func queryInt(c *gin.Context, key string) int {
 	}
 	return v
 }
+// Search 搜索好友
+// @Summary 搜索好友
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param keyword query string true "关键词"
+// @Param page query int false "页码" default(1)
+// @Param page_size query int false "每页条数" default(10)
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/search [get]
 func (h *FriendHandler) Search(c *gin.Context) {
 	userID := c.GetUint("user_id")
 	keyword := c.Query("keyword")
@@ -174,6 +215,16 @@ type UpdateFriendReq struct {
 	TagIDs     []uint  `json:"tag_ids"`
 }
 
+// Update 更新好友
+// @Summary 更新好友
+// @Tags 好友管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Param body body UpdateFriendReq true "更新内容"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id} [put]
 func (h *FriendHandler) Update(c *gin.Context) {
 	friendID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -205,6 +256,14 @@ func (h *FriendHandler) Update(c *gin.Context) {
 	}
 	response.OKWithMsg(c, nil, "更新成功")
 }
+// Delete 删除好友
+// @Summary 删除好友
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id} [delete]
 func (h *FriendHandler) Delete(c *gin.Context) {
 	friendID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -226,6 +285,15 @@ type AdjustFavorReq struct {
 }
 
 // AdjustFavorability 调整好感度（联动温度）
+// @Summary 调整好感度
+// @Tags 好友管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Param body body AdjustFavorReq true "好感度"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id}/favorability [put]
 func (h *FriendHandler) AdjustFavorability(c *gin.Context) {
 	friendID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -260,6 +328,14 @@ func (h *FriendHandler) AdjustFavorability(c *gin.Context) {
 }
 
 // ListCold 关系变凉的好友列表
+// @Summary 关系变凉好友列表
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param page query int false "页码" default(1)
+// @Param page_size query int false "每页条数" default(10)
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/cold [get]
 func (h *FriendHandler) ListCold(c *gin.Context) {
 	userID := c.GetUint("user_id")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -281,6 +357,15 @@ type AddAccountReq struct {
 }
 
 // AddAccount 给好友加平台账号
+// @Summary 添加平台账号
+// @Tags 好友管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Param body body AddAccountReq true "账号信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id}/accounts [post]
 func (h *FriendHandler) AddAccount(c *gin.Context) {
 	friendID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -301,6 +386,13 @@ func (h *FriendHandler) AddAccount(c *gin.Context) {
 }
 
 // ListAccounts 查好友平台账号列表
+// @Summary 获取好友平台账号
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id}/accounts [get]
 func (h *FriendHandler) ListAccounts(c *gin.Context) {
 	friendID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -317,6 +409,14 @@ func (h *FriendHandler) ListAccounts(c *gin.Context) {
 }
 
 // DeleteAccount 删除某个平台账号
+// @Summary 删除平台账号
+// @Tags 好友管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "好友ID"
+// @Param accountId path int true "账号ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/friends/{id}/accounts/{accountId} [delete]
 func (h *FriendHandler) DeleteAccount(c *gin.Context) {
 	accountID, err := strconv.ParseUint(c.Param("accountId"), 10, 64)
 	if err != nil {

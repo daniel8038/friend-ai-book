@@ -1,3 +1,13 @@
+// Book —— FriendBook 学习版后端
+//
+//	@title						Book API
+//	@version					1.0.0
+//	@description				FriendBook 学习项目接口文档
+//	@BasePath					/
+//	@securityDefinitions.apikey	BearerAuth
+//	@in							header
+//	@name						Authorization
+//	@description				JWT，格式：Bearer {token}
 package main
 
 import (
@@ -9,6 +19,8 @@ import (
 	"strconv"
 
 	"go.uber.org/zap"
+
+	_ "book/docs" // Swagger 文档（make swag 重新生成）
 )
 
 func main() {

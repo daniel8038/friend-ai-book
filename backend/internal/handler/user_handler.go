@@ -27,6 +27,14 @@ type RegisterReq struct {
 	Nickname string `json:"nickname" binding:"max=64"`                 // 昵称（可选）
 }
 
+// Register 用户注册
+// @Summary 用户注册
+// @Tags 用户
+// @Accept json
+// @Produce json
+// @Param body body RegisterReq true "注册信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/users/register [post]
 func (h *UserHandler) Register(c *gin.Context) {
 	//处理req 如果解析不出来 直接返回错误请求参数错误
 	var req RegisterReq
@@ -55,6 +63,14 @@ type LoginReq struct {
 	Password string `json:"password" binding:"required,min=6,max=128"`
 }
 
+// Login 用户登录
+// @Summary 用户登录
+// @Tags 用户
+// @Accept json
+// @Produce json
+// @Param body body LoginReq true "登录信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/users/login [post]
 func (h *UserHandler) Login(c *gin.Context) {
 	// 取出req
 	var req LoginReq
@@ -83,6 +99,12 @@ func (h *UserHandler) Login(c *gin.Context) {
 }
 
 // GetProfile 获取个人信息
+// @Summary 获取个人信息
+// @Tags 用户
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} response.Response
+// @Router /api/v1/users/profile [get]
 func (h *UserHandler) GetProfile(c *gin.Context) {
 	userID := c.GetUint("user_id")
 	user, err := h.userSvc.GetProfile(c, userID)
@@ -105,6 +127,14 @@ type UpdateProfileReq struct {
 }
 
 // UpdateProfile 修改个人信息
+// @Summary 修改个人信息
+// @Tags 用户
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body UpdateProfileReq true "个人信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/users/profile [put]
 func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	var req UpdateProfileReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -126,6 +156,14 @@ type ChangePasswordReq struct {
 }
 
 // ChangePassword 修改密码
+// @Summary 修改密码
+// @Tags 用户
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body ChangePasswordReq true "密码信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/users/password [put]
 func (h *UserHandler) ChangePassword(c *gin.Context) {
 	var req ChangePasswordReq
 	if err := c.ShouldBindJSON(&req); err != nil {

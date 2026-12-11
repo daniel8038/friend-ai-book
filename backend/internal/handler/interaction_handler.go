@@ -31,6 +31,15 @@ type CreateInteractionReq struct {
 	InteractAt  string   `json:"interact_at" binding:"omitempty,datetime=2006-01-02 15:04:05"` // 互动时间（缺省为当前）
 }
 
+// Create 创建互动记录（联动刷新好友最近互动时间与关系温度）
+// @Summary 创建互动记录
+// @Tags 互动记录
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body CreateInteractionReq true "互动信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/interactions [post]
 func (h *InteractionHandler) Create(c *gin.Context) {
 	var req CreateInteractionReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -73,6 +82,16 @@ type UpdateInteractionReq struct {
 	InteractAt string `json:"interact_at" binding:"omitempty,datetime=2006-01-02 15:04:05"`
 }
 
+// Update 更新互动记录
+// @Summary 更新互动记录
+// @Tags 互动记录
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "互动ID"
+// @Param body body UpdateInteractionReq true "更新内容"
+// @Success 200 {object} response.Response
+// @Router /api/v1/interactions/{id} [put]
 func (h *InteractionHandler) Update(c *gin.Context) {
 	interactionID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -104,6 +123,14 @@ func (h *InteractionHandler) Update(c *gin.Context) {
 	}
 	response.OKWithMsg(c, nil, "更新成功")
 }
+// Delete 删除互动记录
+// @Summary 删除互动记录
+// @Tags 互动记录
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "互动ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/interactions/{id} [delete]
 func (h *InteractionHandler) Delete(c *gin.Context) {
 	interactionID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -118,6 +145,16 @@ func (h *InteractionHandler) Delete(c *gin.Context) {
 	}
 	response.OKWithMsg(c, nil, "删除成功")
 }
+// List 互动记录列表
+// @Summary 互动记录列表
+// @Tags 互动记录
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param friend_id query int false "好友ID（可选，筛选该好友）"
+// @Param page query int false "页码" default(1)
+// @Param page_size query int false "每页条数" default(10)
+// @Success 200 {object} response.Response
+// @Router /api/v1/interactions [get]
 func (h *InteractionHandler) List(c *gin.Context) {
 	userID := c.GetUint("user_id")
 	friendID := uint(queryInt(c, "friend_id"))

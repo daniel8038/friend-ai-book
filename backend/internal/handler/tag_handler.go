@@ -27,6 +27,14 @@ type CreateTagReq struct {
 }
 
 // Create 创建标签
+// @Summary 创建标签
+// @Tags 标签管理
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body CreateTagReq true "标签信息"
+// @Success 200 {object} response.Response
+// @Router /api/v1/tags [post]
 func (h *TagHandler) Create(c *gin.Context) {
 	var req CreateTagReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -44,6 +52,13 @@ func (h *TagHandler) Create(c *gin.Context) {
 }
 
 // Delete 删除标签
+// @Summary 删除标签
+// @Tags 标签管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param id path int true "标签ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/tags/{id} [delete]
 func (h *TagHandler) Delete(c *gin.Context) {
 	tagID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
@@ -60,6 +75,12 @@ func (h *TagHandler) Delete(c *gin.Context) {
 }
 
 // List 标签列表
+// @Summary 标签列表
+// @Tags 标签管理
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} response.Response
+// @Router /api/v1/tags [get]
 func (h *TagHandler) List(c *gin.Context) {
 	userID := c.GetUint("user_id")
 

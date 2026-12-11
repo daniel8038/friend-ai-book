@@ -8,6 +8,8 @@ import (
 	"book/internal/pkg/response"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 )
 
@@ -23,6 +25,9 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 	r.GET("/health", func(c *gin.Context) {
 		response.OK(c, gin.H{"status": "ok"})
 	})
+
+	// ===== Swagger 文档 =====
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	app := r.Group("/api/v1")
 	//代码块 作用域：块里声明的变量（如 userHandler）出了 } 就不能再用
