@@ -69,6 +69,11 @@ func LoadConfig(path string) (*Config, error) {
 
 // DSN = Data Source Name（数据源名称）
 // 就是连数据库用的一整串连接地址，把主机、端口、账号、密码、库名等拼在一起。
+// 前端 JSON 字符串
+//
+//	→ Parse / ParseInLocation → time.Time
+//	→ GORM 写入 MySQL DATETIME
+//	→ 读回时靠 DSN：parseTime=True&loc=Local → 再变成 time.Time
 func (m *MysqlConfig) DSN() string {
 	return m.Username + ":" + m.Password +
 		"@tcp(" + m.Host + ":" + itoa(m.Port) + ")/" + m.Database +

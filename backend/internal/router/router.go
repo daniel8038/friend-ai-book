@@ -68,6 +68,12 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.POST("/tags", tagHandler.Create)
 			auth.GET("/tags", tagHandler.List)
 			auth.DELETE("/tags/:id", tagHandler.Delete)
+			// 互动
+			interactionHandler := handler.NewInteractionHandler(container.InteractionService)
+			auth.POST("/interactions", interactionHandler.Create)
+			auth.PUT("/interactions/:id", interactionHandler.Update)
+			auth.DELETE("/interactions/:id", interactionHandler.Delete)
+			auth.GET("/interactions", interactionHandler.List)
 		}
 	}
 	return r

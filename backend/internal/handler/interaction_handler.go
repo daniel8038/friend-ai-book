@@ -1,0 +1,138 @@
+package handler
+
+import (
+	"book/internal/pkg/errcode"
+	"book/internal/pkg/response"
+	"book/internal/service"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+type InteractionHandler struct {
+	interactSvc *service.InteractionService
+}
+
+func NewInteractionHandler(interactSvc *service.InteractionService) *InteractionHandler {
+	return &InteractionHandler{interactSvc: interactSvc}
+}
+
+// CreateInteractionReq 创建互动记录请求
+type CreateInteractionReq struct {
+	FriendID    uint     `json:"friend_id" binding:"required"`                                 // 好友 ID
+	Type        int      `json:"type" binding:"gte=0,lte=6"`                                   // 互动类型 1-6
+	Content     string   `json:"content"`                                                      // 内容摘要
+	Location    string   `json:"location" binding:"max=128"`                                   // 地点
+	Mood        string   `json:"mood" binding:"max=32"`                                        // 心情
+	PhotoURLs   []string `json:"photo_urls"`                                                   // 照片列表
+	IsMemory    bool     `json:"is_memory"`                                                    // 是否记忆卡片
+	MemoryTitle string   `json:"memory_title" binding:"max=64"`                                // 记忆卡片标题
+	InteractAt  string   `json:"interact_at" binding:"omitempty,datetime=2006-01-02 15:04:05"` // 互动时间（缺省为当前）
+}
+
+func (h *InteractionHandler) Create(c *gin.Context) {
+	var req CreateInteractionReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.FailWithMsg(c, errcode.InvalidParams, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+
+	p := &service.InteractionParams{
+		FriendID:    int(req.FriendID),
+		Type:        req.Type,
+		Content:     req.Content,
+		Location:    req.Location,
+		Mood:        req.Mood,
+		PhotoURLs:   req.PhotoURLs,
+		IsMemory:    req.IsMemory,
+		MemoryTitle: req.MemoryTitle,
+	}
+	// 互动时间字符串 → time.Time（缺省由 Service 填当前时间）
+	if req.InteractAt != "" {
+		if t, err := time.Parse("2006-01-02 15:04:05", req.InteractAt); err == nil {
+			p.InteractAt = t
+		}
+	}
+
+	interaction, err := h.interactSvc.Create(c, userID, p)
+	if err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, interaction, "记录成功")
+}
+
+// UpdateInteractionReq 更新互动记录请求
+type UpdateInteractionReq struct {
+	Type       int    `json:"type" binding:"gte=0,lte=6"`
+	Content    string `json:"content"`
+	Location   string `json:"location"`
+	Mood       string `json:"mood"`
+	InteractAt string `json:"interact_at" binding:"omitempty,datetime=2006-01-02 15:04:05"`
+}
+
+func (h *InteractionHandler) Update(c *gin.Context) {
+	interactionID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Fail(c, errcode.InvalidParams)
+		return
+	}
+	var req UpdateInteractionReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.FailWithMsg(c, errcode.InvalidParams, err.Error())
+		return
+	}
+	userID := c.GetUint("user_id")
+
+	p := &service.InteractionParams{
+		Type:     req.Type,
+		Content:  req.Content,
+		Location: req.Location,
+		Mood:     req.Mood,
+	}
+	if req.InteractAt != "" {
+		if t, err := time.Parse("2006-01-02 15:04:05", req.InteractAt); err == nil {
+			p.InteractAt = t
+		}
+	}
+
+	if err := h.interactSvc.Update(c, userID, uint(interactionID), p); err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, nil, "更新成功")
+}
+func (h *InteractionHandler) Delete(c *gin.Context) {
+	interactionID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Fail(c, errcode.InvalidParams)
+		return
+	}
+	userID := c.GetUint("user_id")
+
+	if err := h.interactSvc.Delete(c, userID, uint(interactionID)); err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, nil, "删除成功")
+}
+func (h *InteractionHandler) List(c *gin.Context) {
+	userID := c.GetUint("user_id")
+	friendID := uint(queryInt(c, "friend_id"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "10"))
+
+	list, total, err := h.interactSvc.List(c, userID, friendID, page, pageSize)
+	if err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OK(c, gin.H{
+		"list":      list,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	})
+}
