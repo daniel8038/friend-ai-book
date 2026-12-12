@@ -1,0 +1,3 @@
+- AI 概念铺垫：`backend/sdocs/AI功能学习铺垫.md`
+- Eino 基础知识：`backend/sdocs/Eino基础知识.md`
+- 初始化 OpenAI 兼容配置（api_key / base_url / model）

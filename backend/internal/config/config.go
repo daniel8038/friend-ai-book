@@ -10,7 +10,10 @@ type ServerConfig struct {
 	Port int    `mapstructure:"port"`
 	Mode string `mapstructure:"mode"`
 }
-
+type OpenAIConfig struct {
+	APIKey  string `mapstructure:"api_key"`
+	BaseURL string `mapstructure:"base_url"`
+}
 type MysqlConfig struct {
 	LogLevel     string `mapstructure:"log_level"`
 	Host         string `mapstructure:"host"`
@@ -65,6 +68,7 @@ type Config struct {
 	Mysql  MysqlConfig  `mapstructure:"mysql"`
 	JWT    JWTConfig    `mapstructure:"jwt"`
 	Redis  RedisConfig  `mapstructure:"redis"`
+	OpenAI OpenAIConfig `mapstructure:"openai"`
 }
 
 func LoadConfig(path string) (*Config, error) {
