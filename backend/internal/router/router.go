@@ -79,6 +79,12 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.PUT("/interactions/:id", interactionHandler.Update)
 			auth.DELETE("/interactions/:id", interactionHandler.Delete)
 			auth.GET("/interactions", interactionHandler.List)
+			// 统计
+			statsHandler := handler.NewStatsHandler(container.StatsService)
+			auth.GET("/stats/overview", statsHandler.Overview)
+			auth.GET("/stats/platform-distribution", statsHandler.PlatformDistribution)
+			auth.GET("/stats/temperature-distribution", statsHandler.TemperatureDistribution)
+			auth.GET("/stats/interaction-trend", statsHandler.InteractionTrend)
 		}
 	}
 	return r

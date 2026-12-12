@@ -1,0 +1,30 @@
+# 复制为 config.yaml 后按本机环境修改（config.yaml 不进仓库）
+# 服务器配置
+server:
+  port: 8080
+  mode: debug
+jwt:
+  secret: change-me
+  issuer: book-jwt-issuer
+  expire_hours: 24
+mysql:
+  host: 127.0.0.1
+  port: 3306
+  username: root
+  password: book
+  database: book
+  charset: utf8mb4
+  max_idle_conns: 10
+  max_open_conns: 100
+  log_level: info
+# Redis：必须用 host + port（与 RedisConfig 字段一致），不要写 addr
+redis:
+  host: 127.0.0.1
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+log:
+  level: debug
+  encoding: json
+  output: stdout
