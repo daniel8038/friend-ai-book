@@ -22,6 +22,32 @@ type MysqlConfig struct {
 	MaxIdleConns int    `mapstructure:"max_idle_conns"` // 空闲连接池上限
 	MaxOpenConns int    `mapstructure:"max_open_conns"` // 最大打开连接数
 }
+
+// DSN = Data Source Name（数据源名称）
+// 就是连数据库用的一整串连接地址，把主机、端口、账号、密码、库名等拼在一起。
+// 前端 JSON 字符串
+//
+//	→ Parse / ParseInLocation → time.Time
+//	→ GORM 写入 MySQL DATETIME
+//	→ 读回时靠 DSN：parseTime=True&loc=Local → 再变成 time.Time
+func (m *MysqlConfig) DSN() string {
+	return m.Username + ":" + m.Password +
+		"@tcp(" + m.Host + ":" + itoa(m.Port) + ")/" + m.Database +
+		"?charset=" + m.Charset + "&parseTime=True&loc=Local"
+}
+
+type RedisConfig struct {
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Password string `mapstructure:"password"`
+	DB       int    `mapstructure:"db"`
+	PoolSize int    `mapstructure:"pool_size"`
+}
+
+func (r *RedisConfig) Addr() string {
+	return r.Host + ":" + itoa(r.Port)
+}
+
 type LogConfig struct {
 	Level    string `mapstructure:"level"`
 	Encoding string `mapstructure:"encoding"`
@@ -38,6 +64,7 @@ type Config struct {
 	Log    LogConfig    `mapstructure:"log"`
 	Mysql  MysqlConfig  `mapstructure:"mysql"`
 	JWT    JWTConfig    `mapstructure:"jwt"`
+	Redis  RedisConfig  `mapstructure:"redis"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -66,19 +93,6 @@ func LoadConfig(path string) (*Config, error) {
 
 // 为什么不用 yaml:"port"？
 // 因为 Viper 不只读 yaml，还可能叠环境变量等；统一用 mapstructure 更合适。你项目里 Viper + 这个 tag，就是标准写法。
-
-// DSN = Data Source Name（数据源名称）
-// 就是连数据库用的一整串连接地址，把主机、端口、账号、密码、库名等拼在一起。
-// 前端 JSON 字符串
-//
-//	→ Parse / ParseInLocation → time.Time
-//	→ GORM 写入 MySQL DATETIME
-//	→ 读回时靠 DSN：parseTime=True&loc=Local → 再变成 time.Time
-func (m *MysqlConfig) DSN() string {
-	return m.Username + ":" + m.Password +
-		"@tcp(" + m.Host + ":" + itoa(m.Port) + ")/" + m.Database +
-		"?charset=" + m.Charset + "&parseTime=True&loc=Local"
-}
 
 func itoa(n int) string {
 	return strconv.Itoa(n)

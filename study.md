@@ -54,3 +54,5 @@
   关系表的更新方式
 - 胖service受ctrl er
   handler处理路由只接受req返回res repo只做数据库操作 service层才是真正业务规则
+- 控制台接口 Gorm聚合查询 统计结果Redis缓存
+  → 先读：`backend/sdocs/Redis学习手册.md`（概念→何时用→CLI→Cache-Aside→动手步骤→验收）

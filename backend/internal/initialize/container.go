@@ -5,6 +5,7 @@ import (
 	"book/internal/repository"
 	"book/internal/service"
 
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -18,6 +19,7 @@ type Container struct {
 	GroupService       *service.GroupService
 	TagService         *service.TagService
 	InteractionService *service.InteractionService
+	StatsService       *service.StatsService
 	// Repo 层
 	UserRepo        *repository.UserRepo
 	FriendRepo      *repository.FriendRepo
@@ -26,7 +28,7 @@ type Container struct {
 	InteractionRepo *repository.InteractionRepo
 }
 
-func InitContainer(db *gorm.DB, logger *zap.Logger, jwtCfg *config.JWTConfig) *Container {
+func InitContainer(db *gorm.DB, rdb *redis.Client, logger *zap.Logger, jwtCfg *config.JWTConfig) *Container {
 	// ===== Repository =====
 	userRepo := repository.NewUserRepo(db)
 	friendRepo := repository.NewFriendRepo(db)
@@ -39,12 +41,14 @@ func InitContainer(db *gorm.DB, logger *zap.Logger, jwtCfg *config.JWTConfig) *C
 	groupService := service.NewGroupService(groupRepo)
 	tagService := service.NewTagService(tagRepo)
 	interactionService := service.NewInteractionService(interactionRepo, friendRepo, logger)
+	statsService := service.NewStatsService(friendRepo, interactionRepo, rdb)
 	return &Container{
 		UserService:        userService,
 		FriendService:      friendService,
 		GroupService:       groupService,
 		TagService:         tagService,
 		InteractionService: interactionService,
+		StatsService:       statsService,
 		UserRepo:           userRepo,
 		FriendRepo:         friendRepo,
 		GroupRepo:          groupRepo,

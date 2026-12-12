@@ -16,6 +16,12 @@ func NewFriendRepo(db *gorm.DB) *FriendRepo {
 	return &FriendRepo{db: db}
 }
 
+// DB 暴露底层 *gorm.DB（统计服务需要做聚合查询，不复用 CRUD 方法）
+// 而且从这里暴露出去 用的还是同一个mysql链接
+func (r *FriendRepo) DB() *gorm.DB {
+	return r.db
+}
+
 // CreateFriend 创建好友及其平台账号。
 // 为什么用事务：好友表与账号表是「一主多从」，必须同成同败——
 // 若好友插入成功、账号插入失败，会留下没有账号的半成品数据；事务里任一 error 都会整单回滚。

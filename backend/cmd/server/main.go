@@ -38,7 +38,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("初始化数据库失败: %v", err)
 	}
-	container := initialize.InitContainer(db, applogger, &cfg.JWT)
+	// 初始化Redis
+	rdb, err := initialize.InitRedis(&cfg.Redis)
+	if err != nil {
+		log.Fatalf("初始化 Redis 失败: %v", err)
+	}
+	container := initialize.InitContainer(db, rdb, applogger, &cfg.JWT)
 	// 启动gin 增加中间件 控制错误main
 	r := router.Setup(container, applogger, cfg)
 

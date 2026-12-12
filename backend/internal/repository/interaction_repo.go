@@ -14,6 +14,9 @@ type InteractionRepo struct {
 func NewInteractionRepo(db *gorm.DB) *InteractionRepo {
 	return &InteractionRepo{db: db}
 }
+func (r *InteractionRepo) DB() *gorm.DB {
+	return r.db
+}
 
 // 增加互动记录
 func (r *InteractionRepo) Create(ctx context.Context, interaction *model.Interaction) error {
