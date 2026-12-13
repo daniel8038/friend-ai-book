@@ -1,4 +1,4 @@
-/** 共享聊天气泡展示模型（手写页 / SDK 页统一） */
+/** 聊天气泡展示模型 */
 export interface DisplayMsg {
   id: string
   role: 'user' | 'assistant'

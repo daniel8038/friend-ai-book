@@ -16,8 +16,7 @@ const NAV_ITEMS = [
   { to: '/interactions', icon: '✦', label: '互动', hint: '点滴记录' },
   { to: '/reminders', icon: '⏰', label: '提醒', hint: '生日纪念日' },
   { to: '/stats', icon: '▤', label: '统计', hint: '数据分析' },
-  { to: '/ai', icon: '✨', label: 'AI 助手', hint: '手写 SSE' },
-  { to: '/ai-sdk', icon: '⚡', label: 'AI (SDK)', hint: 'Vercel AI SDK' },
+  { to: '/ai', icon: '✨', label: 'AI 助手', hint: '对话' },
 ]
 
 export default function AppLayout() {

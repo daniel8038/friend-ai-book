@@ -5,6 +5,8 @@ import (
 	"book/internal/repository"
 	"context"
 	"errors"
+	"fmt"
+	"strconv"
 	"time"
 
 	"go.uber.org/zap"
@@ -123,6 +125,15 @@ type FriendListResult struct {
 	Total    int64          `json:"total"`
 	Page     int            `json:"page"`
 	PageSize int            `json:"page_size"`
+}
+
+// ToSummary 生成列表摘要（供 AI 工具返回，控制 token 量）
+func (r *FriendListResult) ToSummary() string {
+	s := fmt.Sprintf("共 %d 位好友（第 %d/%d 页）：\n", r.Total, r.Page, (r.Total+int64(r.PageSize)-1)/int64(r.PageSize))
+	for i := range r.List {
+		s += strconv.Itoa(i+1) + ". " + r.List[i].ToSummary() + "\n"
+	}
+	return s
 }
 
 // List 分页查询好友列表

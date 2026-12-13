@@ -16,7 +16,6 @@ const Interactions = lazy(() => import('@/pages/Interactions'))
 const Reminders = lazy(() => import('@/pages/Reminders'))
 const Stats = lazy(() => import('@/pages/Stats'))
 const AIChat = lazy(() => import('@/pages/AIChat'))
-const AIChatSdk = lazy(() => import('@/pages/AIChatSdk'))
 const Profile = lazy(() => import('@/pages/Profile'))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -56,7 +55,6 @@ export default function App() {
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/ai" element={<AIChat />} />
-            <Route path="/ai-sdk" element={<AIChatSdk />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
 

@@ -254,16 +254,6 @@ export interface ChatMessage {
   content: string
 }
 
-/** SSE 事件帧：{"content":"文本","tool_call":"工具名","error":"错误信息","done":bool} */
-export interface AiStreamEvent {
-  content: string
-  tool_call?: string
-  tool_args?: string
-  /** 流中断时后端透传的错误信息 */
-  error?: string
-  done: boolean
-}
-
 /** 持久化的对话记录（后端 chat_messages 表） */
 export interface ChatHistoryItem extends ChatMessage {
   id: number

@@ -11,10 +11,12 @@
 package main
 
 import (
+	"book/internal/ai"
 	"book/internal/config"
 	"book/internal/initialize"
 	"book/internal/pkg/logger"
 	"book/internal/router"
+	"context"
 	"log"
 	"strconv"
 
@@ -44,8 +46,19 @@ func main() {
 		log.Fatalf("初始化 Redis 失败: %v", err)
 	}
 	container := initialize.InitContainer(db, rdb, applogger, &cfg.JWT)
+	// 初始化 Agent：Tools 必须注入真实 Service，否则调工具时 friendSvc 为 nil 会 panic
+	tools := ai.NewTools(
+		container.FriendService,
+		container.InteractionService,
+		container.StatsService,
+		applogger,
+	)
+	aiagent, err := ai.CreateAgent(context.Background(), &cfg.OpenAI, tools, applogger)
+	if err != nil {
+		log.Fatalf("初始化 AI Agent 失败: %v", err)
+	}
 	// 启动gin 增加中间件 控制错误main
-	r := router.Setup(container, applogger, cfg)
+	r := router.Setup(container, applogger, cfg, aiagent)
 
 	applogger.Info("程序启动 监听端口", zap.Int("port", cfg.Server.Port))
 

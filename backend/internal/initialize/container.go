@@ -42,6 +42,8 @@ func InitContainer(db *gorm.DB, rdb *redis.Client, logger *zap.Logger, jwtCfg *c
 	tagService := service.NewTagService(tagRepo)
 	interactionService := service.NewInteractionService(interactionRepo, friendRepo, logger)
 	statsService := service.NewStatsService(friendRepo, interactionRepo, rdb)
+	// 
+	
 	return &Container{
 		UserService:        userService,
 		FriendService:      friendService,

@@ -1,6 +1,7 @@
 package router
 
 import (
+	"book/internal/ai"
 	"book/internal/config"
 	"book/internal/handler"
 	"book/internal/initialize"
@@ -14,7 +15,7 @@ import (
 )
 
 // 实现路由分组
-func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Config) *gin.Engine {
+func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Config, agent *ai.Agent) *gin.Engine {
 	r := gin.New()
 
 	r.Use(gin.Recovery())
@@ -85,6 +86,10 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.GET("/stats/platform-distribution", statsHandler.PlatformDistribution)
 			auth.GET("/stats/temperature-distribution", statsHandler.TemperatureDistribution)
 			auth.GET("/stats/interaction-trend", statsHandler.InteractionTrend)
+			// 聊天
+			aiHandler := handler.NewAIHandler(agent, logger)
+			auth.POST("/ai/chat", aiHandler.ChatNoSSE)
+			auth.POST("/ai/chat-sse", aiHandler.ChatSSE)
 		}
 	}
 	return r
