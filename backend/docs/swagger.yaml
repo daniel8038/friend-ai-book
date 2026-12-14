@@ -1648,6 +1648,44 @@ paths:
       summary: 更新互动记录
       tags:
       - 互动记录
+  /api/v1/reminders/today:
+    get:
+      description: 返回今天起未来 3 天内的提醒（含生日提前提醒）；结果带 Redis 缓存至当天结束
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 获取今日提醒
+      tags:
+      - 提醒
+  /api/v1/reminders/upcoming:
+    get:
+      description: 返回今天起未来 7 天内的提醒列表
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 获取近期提醒
+      tags:
+      - 提醒
   /api/v1/stats/interaction-trend:
     get:
       parameters:

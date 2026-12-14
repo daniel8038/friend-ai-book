@@ -92,6 +92,10 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.POST("/ai/chat-sse", aiHandler.ChatSSE)
 			auth.GET("/ai/history", aiHandler.History)
 			auth.DELETE("/ai/history", aiHandler.ClearHistory)
+			// 提醒
+			reminderHandler := handler.NewReminderHandler(container.ReminderService)
+			auth.GET("/reminders/today", reminderHandler.GetToday)
+			auth.GET("/reminders/upcoming", reminderHandler.GetUpcoming)
 		}
 	}
 	return r

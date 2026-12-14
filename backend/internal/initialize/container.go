@@ -20,6 +20,7 @@ type Container struct {
 	TagService         *service.TagService
 	InteractionService *service.InteractionService
 	StatsService       *service.StatsService
+	ReminderService    *service.ReminderService
 	// Repo 层
 	UserRepo        *repository.UserRepo
 	FriendRepo      *repository.FriendRepo
@@ -37,6 +38,7 @@ func InitContainer(db *gorm.DB, rdb *redis.Client, logger *zap.Logger, jwtCfg *c
 	tagRepo := repository.NewTagRepo(db)
 	interactionRepo := repository.NewInteractionRepo(db)
 	chatRepo := repository.NewChatRepo(db)
+	reminderRepo := repository.NewReminderRepo(db)
 	// ===== Service =====
 	userService := service.NewUserService(userRepo, jwtCfg)
 	friendService := service.NewFriendService(friendRepo, logger)
@@ -44,6 +46,7 @@ func InitContainer(db *gorm.DB, rdb *redis.Client, logger *zap.Logger, jwtCfg *c
 	tagService := service.NewTagService(tagRepo)
 	interactionService := service.NewInteractionService(interactionRepo, friendRepo, logger)
 	statsService := service.NewStatsService(friendRepo, interactionRepo, rdb)
+	reminderService := service.NewReminderService(reminderRepo, friendRepo, rdb, logger)
 	//
 
 	return &Container{
@@ -52,6 +55,7 @@ func InitContainer(db *gorm.DB, rdb *redis.Client, logger *zap.Logger, jwtCfg *c
 		GroupService:       groupService,
 		TagService:         tagService,
 		InteractionService: interactionService,
+		ReminderService:    reminderService,
 		StatsService:       statsService,
 		UserRepo:           userRepo,
 		FriendRepo:         friendRepo,

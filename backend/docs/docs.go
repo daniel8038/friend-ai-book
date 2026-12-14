@@ -959,6 +959,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/reminders/today": {
+            "get": {
+                "description": "返回今天起未来 3 天内的提醒（含生日提前提醒）；结果带 Redis 缓存至当天结束",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "提醒"
+                ],
+                "summary": "获取今日提醒",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/reminders/upcoming": {
+            "get": {
+                "description": "返回今天起未来 7 天内的提醒列表",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "提醒"
+                ],
+                "summary": "获取近期提醒",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/stats/interaction-trend": {
             "get": {
                 "produces": [
