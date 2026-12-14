@@ -20,6 +20,67 @@ definitions:
         description: 备注
         type: string
     type: object
+  book_internal_service.DailyCount:
+    properties:
+      count:
+        type: integer
+      date:
+        description: yyyy-mm-dd
+        type: string
+    type: object
+  book_internal_service.StatsOverview:
+    properties:
+      avg_favor:
+        description: 平均好感度
+        type: number
+      cold_count:
+        description: 关系变凉数（凉+拉）
+        type: integer
+      interact_trend:
+        description: 近 30 天互动趋势
+        items:
+          $ref: '#/definitions/book_internal_service.DailyCount'
+        type: array
+      new_this_month:
+        description: 本月新增
+        type: integer
+      platform_dist:
+        additionalProperties:
+          format: int64
+          type: integer
+        description: 平台分布
+        type: object
+      temp_dist:
+        additionalProperties:
+          format: int64
+          type: integer
+        description: 温度分布
+        type: object
+      today_reminders:
+        description: 今日提醒数（本月过生日好友数）
+        type: integer
+      total:
+        description: 好友总数
+        type: integer
+    type: object
+  book_internal_service.TemperatureDist:
+    properties:
+      cold:
+        description: 拉
+        type: integer
+      cool:
+        description: 凉
+        type: integer
+      hot:
+        description: 夯
+        type: integer
+      mild:
+        description: 温
+        type: integer
+      warm:
+        description: 热
+        type: integer
+    type: object
   internal_handler.AddAccountReq:
     properties:
       account:
@@ -54,6 +115,19 @@ definitions:
     required:
     - new_password
     - old_password
+    type: object
+  internal_handler.ChatRequest:
+    properties:
+      history:
+        description: 多轮上下文（可选）
+        items:
+          $ref: '#/definitions/schema.Message'
+        type: array
+      message:
+        description: 本次用户输入
+        type: string
+    required:
+    - message
     type: object
   internal_handler.CreateFriendReq:
     properties:
@@ -294,12 +368,751 @@ definitions:
         maxLength: 64
         type: string
     type: object
+  schema.ChatMessageAudioURL:
+    properties:
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information for the audio url.
+        type: object
+      mime_type:
+        description: MIMEType is the mime type of the audio, eg. "audio/wav" or "audio/ogg".
+        type: string
+      uri:
+        type: string
+      url:
+        description: |-
+          URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).
+          double check with model implementations for detailed instructions on how to use this.
+        type: string
+    type: object
+  schema.ChatMessageFileURL:
+    properties:
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information for the file url.
+        type: object
+      mime_type:
+        description: MIMEType is the mime type of the file, eg. "application/pdf",
+          "text/plain".
+        type: string
+      name:
+        description: Name is the name of the file.
+        type: string
+      uri:
+        type: string
+      url:
+        type: string
+    type: object
+  schema.ChatMessageImageURL:
+    properties:
+      detail:
+        allOf:
+        - $ref: '#/definitions/schema.ImageURLDetail'
+        description: Detail is the quality of the image url.
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information for the image url.
+        type: object
+      mime_type:
+        description: MIMEType is the mime type of the image, eg. "image/png".
+        type: string
+      uri:
+        type: string
+      url:
+        description: |-
+          URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).
+          double check with model implementations for detailed instructions on how to use this.
+        type: string
+    type: object
+  schema.ChatMessagePart:
+    properties:
+      audio_url:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessageAudioURL'
+        description: AudioURL is the audio url of the part, it's used when Type is
+          "audio_url".
+      file_url:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessageFileURL'
+        description: FileURL is the file url of the part, it's used when Type is "file_url".
+      image_url:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessageImageURL'
+        description: ImageURL is the image url of the part, it's used when Type is
+          "image_url".
+      text:
+        description: Text is the text of the part, it's used when Type is "text".
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessagePartType'
+        description: Type is the type of the part, eg. "text", "image_url", "audio_url",
+          "video_url", "file_url".
+      video_url:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessageVideoURL'
+        description: VideoURL is the video url of the part, it's used when Type is
+          "video_url".
+    type: object
+  schema.ChatMessagePartType:
+    enum:
+    - text
+    - image_url
+    - audio_url
+    - video_url
+    - file_url
+    - reasoning
+    - tool_search_result
+    type: string
+    x-enum-varnames:
+    - ChatMessagePartTypeText
+    - ChatMessagePartTypeImageURL
+    - ChatMessagePartTypeAudioURL
+    - ChatMessagePartTypeVideoURL
+    - ChatMessagePartTypeFileURL
+    - ChatMessagePartTypeReasoning
+    - ChatMessagePartTypeToolSearchResult
+  schema.ChatMessageVideoURL:
+    properties:
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information for the video url.
+        type: object
+      mime_type:
+        description: MIMEType is the mime type of the video, eg. "video/mp4".
+        type: string
+      uri:
+        type: string
+      url:
+        description: |-
+          URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).
+          double check with model implementations for detailed instructions on how to use this.
+        type: string
+    type: object
+  schema.CompletionTokensDetails:
+    properties:
+      reasoning_tokens:
+        description: |-
+          ReasoningTokens tokens generated by the model for reasoning.
+          This is currently supported by OpenAI, Gemini, ARK and Qwen  chat models.
+          For other models, this field will be 0.
+        type: integer
+    type: object
+  schema.FunctionCall:
+    properties:
+      arguments:
+        description: Arguments is the arguments to call the function with, in JSON
+          format.
+        type: string
+      name:
+        description: Name is the name of the function to call, it can be used to identify
+          the specific function.
+        type: string
+    type: object
+  schema.ImageURLDetail:
+    enum:
+    - high
+    - low
+    - auto
+    type: string
+    x-enum-varnames:
+    - ImageURLDetailHigh
+    - ImageURLDetailLow
+    - ImageURLDetailAuto
+  schema.LogProb:
+    properties:
+      bytes:
+        description: |-
+          Bytes is a list of integers representing the UTF-8 bytes representation of the token.
+          Useful in instances where characters are represented by multiple tokens and
+          their byte representations must be combined to generate the correct text
+          representation. Can be `null` if there is no bytes representation for the token.
+        items:
+          type: integer
+        type: array
+      logprob:
+        description: |-
+          LogProb is the log probability of this token, if it is within the top 20 most likely tokens.
+          Otherwise, the value `-9999.0` is used to signify that the token is very unlikely.
+        type: number
+      token:
+        description: |-
+          Token represents the text of the token, which is a contiguous sequence of characters
+          (e.g., a word, part of a word, or punctuation) as understood by the tokenization process used by the language model.
+        type: string
+      top_logprobs:
+        description: |-
+          TopLogProbs is a list of the most likely tokens and their log probability, at this token position.
+          In rare cases, there may be fewer than the number of requested top_logprobs returned.
+        items:
+          $ref: '#/definitions/schema.TopLogProb'
+        type: array
+    type: object
+  schema.LogProbs:
+    properties:
+      content:
+        description: Content is a list of message content tokens with log probability
+          information.
+        items:
+          $ref: '#/definitions/schema.LogProb'
+        type: array
+    type: object
+  schema.Message:
+    properties:
+      assistant_output_multi_content:
+        description: AssistantGenMultiContent is for receiving multimodal output from
+          the model.
+        items:
+          $ref: '#/definitions/schema.MessageOutputPart'
+        type: array
+      content:
+        description: Content is for user text input and model text output.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: customized information for model implementation
+        type: object
+      multi_content:
+        description: |-
+          if MultiContent is not empty, use this instead of Content
+          if MultiContent is empty, use Content
+          Deprecated: Use UserInputMultiContent for user multimodal inputs and AssistantGenMultiContent for model multimodal outputs.
+        items:
+          $ref: '#/definitions/schema.ChatMessagePart'
+        type: array
+      name:
+        type: string
+      reasoning_content:
+        description: ReasoningContent is the thinking process of the model, which
+          will be included when the model returns reasoning content.
+        type: string
+      response_meta:
+        $ref: '#/definitions/schema.ResponseMeta'
+      role:
+        $ref: '#/definitions/schema.RoleType'
+      tool_call_id:
+        description: only for ToolMessage
+        type: string
+      tool_calls:
+        description: only for AssistantMessage
+        items:
+          $ref: '#/definitions/schema.ToolCall'
+        type: array
+      tool_name:
+        description: only for ToolMessage
+        type: string
+      user_input_multi_content:
+        description: UserInputMultiContent passes multimodal content provided by the
+          user to the model.
+        items:
+          $ref: '#/definitions/schema.MessageInputPart'
+        type: array
+    type: object
+  schema.MessageInputAudio:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageInputFile:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      name:
+        description: |-
+          Name represents the filename.
+          Optional.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageInputImage:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      detail:
+        allOf:
+        - $ref: '#/definitions/schema.ImageURLDetail'
+        description: Detail is the quality of the image url.
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageInputPart:
+    properties:
+      audio:
+        allOf:
+        - $ref: '#/definitions/schema.MessageInputAudio'
+        description: Audio  is the audio input of the part, it's used when Type is
+          "audio_url".
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information.
+        type: object
+      file:
+        allOf:
+        - $ref: '#/definitions/schema.MessageInputFile'
+        description: File is the file input of the part, it's used when Type is "file_url".
+      image:
+        allOf:
+        - $ref: '#/definitions/schema.MessageInputImage'
+        description: Image is the image input of the part, it's used when Type is
+          "image_url".
+      text:
+        type: string
+      tool_search_result:
+        allOf:
+        - $ref: '#/definitions/schema.ToolSearchResult'
+        description: ToolSearchResult holds the result of a tool search request, containing
+          the matched tool names and their definitions.
+      type:
+        $ref: '#/definitions/schema.ChatMessagePartType'
+      video:
+        allOf:
+        - $ref: '#/definitions/schema.MessageInputVideo'
+        description: Video is the video input of the part, it's used when Type is
+          "video_url".
+    type: object
+  schema.MessageInputVideo:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageOutputAudio:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageOutputImage:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.MessageOutputPart:
+    properties:
+      audio:
+        allOf:
+        - $ref: '#/definitions/schema.MessageOutputAudio'
+        description: Audio is the audio output of the part, used when Type is ChatMessagePartTypeAudioURL.
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information.
+        type: object
+      image:
+        allOf:
+        - $ref: '#/definitions/schema.MessageOutputImage'
+        description: Image is the image output of the part, used when Type is ChatMessagePartTypeImageURL.
+      reasoning:
+        allOf:
+        - $ref: '#/definitions/schema.MessageOutputReasoning'
+        description: |-
+          Reasoning contains the reasoning content generated by the model.
+          Used when Type is ChatMessagePartTypeReasoning.
+      text:
+        description: Text is the text of the part, it's used when Type is "text".
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/schema.ChatMessagePartType'
+        description: Type is the type of the part, e.g. "text", "image_url", "audio_url",
+          "video_url".
+      video:
+        allOf:
+        - $ref: '#/definitions/schema.MessageOutputVideo'
+        description: Video is the video output of the part, used when Type is ChatMessagePartTypeVideoURL.
+    type: object
+  schema.MessageOutputReasoning:
+    properties:
+      signature:
+        description: |-
+          Signature contains encrypted reasoning tokens.
+          Required by some models when passing reasoning context back in subsequent requests.
+        type: string
+      text:
+        description: Text is either the thought summary or the raw reasoning text
+          itself.
+        type: string
+    type: object
+  schema.MessageOutputVideo:
+    properties:
+      base64data:
+        description: Base64Data represents the binary data in Base64 encoded string
+          format.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: 'Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra
+          to set additional metadata instead.'
+        type: object
+      file_id:
+        description: |-
+          FileID is an opaque reference to a file hosted by the model provider.
+          It may be a file ID or a provider-specific file URI. Support depends on the model and API.
+          Choose exactly one of URL, Base64Data or FileID when providing media input.
+        type: string
+      mime_type:
+        description: MIMEType is the mime type , eg."image/png",""audio/wav" etc.
+        type: string
+      url:
+        description: |-
+          URL is primarily used for HTTP or HTTPS access links.
+          For data in the format 'data:[<mediatype>][;base64],<data>' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),
+          it is recommended to use Base64Data and MIMEType fields separately instead.
+        type: string
+    type: object
+  schema.PromptTokenDetails:
+    properties:
+      cache_write_tokens:
+        description: CacheWriteTokens is the number of prompt tokens written to the
+          cache.
+        type: integer
+      cached_tokens:
+        description: CachedTokens is the number of prompt tokens read from the cache.
+        type: integer
+    type: object
+  schema.ResponseMeta:
+    properties:
+      finish_reason:
+        description: |-
+          FinishReason is the reason why the chat response is finished.
+          It's usually "stop", "length", "tool_calls", "content_filter", "null". This is defined by chat model implementation.
+        type: string
+      logprobs:
+        allOf:
+        - $ref: '#/definitions/schema.LogProbs'
+        description: LogProbs is Log probability information.
+      usage:
+        allOf:
+        - $ref: '#/definitions/schema.TokenUsage'
+        description: Usage is the token usage of the chat response, whether usage
+          exists depends on whether the chat model implementation returns.
+    type: object
+  schema.RoleType:
+    enum:
+    - assistant
+    - user
+    - system
+    - tool
+    type: string
+    x-enum-varnames:
+    - Assistant
+    - User
+    - System
+    - Tool
+  schema.TokenUsage:
+    properties:
+      completion_token_details:
+        allOf:
+        - $ref: '#/definitions/schema.CompletionTokensDetails'
+        description: CompletionTokensDetails is breakdown of completion tokens.
+      completion_tokens:
+        description: CompletionTokens is the number of completion tokens.
+        type: integer
+      prompt_token_details:
+        allOf:
+        - $ref: '#/definitions/schema.PromptTokenDetails'
+        description: PromptTokenDetails is a breakdown of the prompt tokens.
+      prompt_tokens:
+        description: PromptTokens is the number of prompt tokens, including all the
+          input tokens of this request.
+        type: integer
+      total_tokens:
+        description: TotalTokens is the total number of tokens.
+        type: integer
+    type: object
+  schema.ToolCall:
+    properties:
+      extra:
+        additionalProperties: {}
+        description: Extra is used to store extra information for the tool call.
+        type: object
+      function:
+        allOf:
+        - $ref: '#/definitions/schema.FunctionCall'
+        description: Function is the function call to be made.
+      id:
+        description: ID is the id of the tool call, it can be used to identify the
+          specific tool call.
+        type: string
+      index:
+        description: |-
+          Index is used when there are multiple tool calls in a message.
+          In stream mode, it's used to identify the chunk of the tool call for merging.
+        type: integer
+      type:
+        description: Type is the type of the tool call, default is "function".
+        type: string
+    type: object
+  schema.ToolInfo:
+    properties:
+      desc:
+        description: |-
+          Used to tell the model how/when/why to use the tool.
+          You can provide few-shot examples as a part of the description.
+        type: string
+      extra:
+        additionalProperties: {}
+        description: Extra is the extra information for the tool.
+        type: object
+      name:
+        description: The unique name of the tool that clearly communicates its purpose.
+        type: string
+    type: object
+  schema.ToolSearchResult:
+    properties:
+      tools:
+        description: |-
+          Tools contains the full definitions of matched tools that were not previously
+          registered. Their complete definitions are required so that the model can
+          understand their parameters and usage.
+        items:
+          $ref: '#/definitions/schema.ToolInfo'
+        type: array
+    type: object
+  schema.TopLogProb:
+    properties:
+      bytes:
+        description: |-
+          Bytes is a list of integers representing the UTF-8 bytes representation of the token.
+          Useful in instances where characters are represented by multiple tokens and
+          their byte representations must be combined to generate the correct text
+          representation. Can be `null` if there is no bytes representation for the token.
+        items:
+          type: integer
+        type: array
+      logprob:
+        description: |-
+          LogProb is the log probability of this token, if it is within the top 20 most likely tokens.
+          Otherwise, the value `-9999.0` is used to signify that the token is very unlikely.
+        type: number
+      token:
+        description: |-
+          Token represents the text of the token, which is a contiguous sequence of characters
+          (e.g., a word, part of a word, or punctuation) as understood by the tokenization process used by the language model.
+        type: string
+    type: object
 info:
   contact: {}
   description: FriendBook 学习项目接口文档
   title: Book API
   version: 1.0.0
 paths:
+  /api/v1/ai/chat:
+    post:
+      consumes:
+      - application/json
+      description: 发送消息给 AI，等待完整回复后一次性返回
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 对话请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.ChatRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: AI 对话（非流式）
+      tags:
+      - AI助手
+  /api/v1/ai/chat-sse:
+    post:
+      consumes:
+      - application/json
+      description: 发送消息给 AI，返回 SSE 流。事件 data 为 JSON：{"content":"文本","tool_call":"工具名","error":"错误","done":bool}
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: 对话请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.ChatRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE 事件流
+          schema:
+            type: string
+      summary: AI 对话（SSE 流式）
+      tags:
+      - AI助手
+  /api/v1/ai/history:
+    delete:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 清空 AI 对话历史
+      tags:
+      - AI助手
+    get:
+      description: 返回当前用户最近的历史对话（时间正序），默认 50 条
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: AI 对话历史
+      tags:
+      - AI助手
   /api/v1/friends:
     get:
       parameters:
@@ -835,6 +1648,88 @@ paths:
       summary: 更新互动记录
       tags:
       - 互动记录
+  /api/v1/stats/interaction-trend:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 互动趋势
+      tags:
+      - 数据统计
+  /api/v1/stats/overview:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/book_internal_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/book_internal_service.StatsOverview'
+              type: object
+      summary: 统计概览
+      tags:
+      - 数据统计
+  /api/v1/stats/platform-distribution:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/book_internal_pkg_response.Response'
+      summary: 好友平台分布
+      tags:
+      - 数据统计
+  /api/v1/stats/temperature-distribution:
+    get:
+      parameters:
+      - description: Bearer <token>
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/book_internal_pkg_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/book_internal_service.TemperatureDist'
+              type: object
+      summary: 关系温度分布
+      tags:
+      - 数据统计
   /api/v1/tags:
     get:
       parameters:

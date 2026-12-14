@@ -41,7 +41,7 @@ func (h *StatsHandler) Overview(c *gin.Context) {
 // @Tags 数据统计
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
-// @Success 200 {object} response.Response}
+// @Success 200 {object} response.Response
 // @Router /api/v1/stats/platform-distribution [get]
 func (h *StatsHandler) PlatformDistribution(c *gin.Context) {
 	userID := c.GetUint("user_id")
@@ -82,7 +82,7 @@ func (h *StatsHandler) TemperatureDistribution(c *gin.Context) {
 // @Tags 数据统计
 // @Produce json
 // @Param Authorization header string true "Bearer <token>"
-// @Success 200 {object} response.Response}
+// @Success 200 {object} response.Response
 // @Router /api/v1/stats/interaction-trend [get]
 func (h *StatsHandler) InteractionTrend(c *gin.Context) {
 	userID := c.GetUint("user_id")

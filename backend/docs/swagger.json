@@ -8,6 +8,143 @@
     },
     "basePath": "/",
     "paths": {
+        "/api/v1/ai/chat": {
+            "post": {
+                "description": "发送消息给 AI，等待完整回复后一次性返回",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 对话（非流式）",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "对话请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.ChatRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/chat-sse": {
+            "post": {
+                "description": "发送消息给 AI，返回 SSE 流。事件 data 为 JSON：{\"content\":\"文本\",\"tool_call\":\"工具名\",\"error\":\"错误\",\"done\":bool}",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 对话（SSE 流式）",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "对话请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.ChatRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE 事件流",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ai/history": {
+            "get": {
+                "description": "返回当前用户最近的历史对话（时间正序），默认 50 条",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 对话历史",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "清空 AI 对话历史",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/friends": {
             "get": {
                 "produces": [
@@ -815,6 +952,142 @@
                 }
             }
         },
+        "/api/v1/stats/interaction-trend": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "数据统计"
+                ],
+                "summary": "互动趋势",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stats/overview": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "数据统计"
+                ],
+                "summary": "统计概览",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/book_internal_pkg_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/book_internal_service.StatsOverview"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stats/platform-distribution": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "数据统计"
+                ],
+                "summary": "好友平台分布",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/book_internal_pkg_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stats/temperature-distribution": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "数据统计"
+                ],
+                "summary": "关系温度分布",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bearer \u003ctoken\u003e",
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/book_internal_pkg_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/book_internal_service.TemperatureDist"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/tags": {
             "get": {
                 "produces": [
@@ -1119,6 +1392,91 @@
                 }
             }
         },
+        "book_internal_service.DailyCount": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "date": {
+                    "description": "yyyy-mm-dd",
+                    "type": "string"
+                }
+            }
+        },
+        "book_internal_service.StatsOverview": {
+            "type": "object",
+            "properties": {
+                "avg_favor": {
+                    "description": "平均好感度",
+                    "type": "number"
+                },
+                "cold_count": {
+                    "description": "关系变凉数（凉+拉）",
+                    "type": "integer"
+                },
+                "interact_trend": {
+                    "description": "近 30 天互动趋势",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/book_internal_service.DailyCount"
+                    }
+                },
+                "new_this_month": {
+                    "description": "本月新增",
+                    "type": "integer"
+                },
+                "platform_dist": {
+                    "description": "平台分布",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                },
+                "temp_dist": {
+                    "description": "温度分布",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                },
+                "today_reminders": {
+                    "description": "今日提醒数（本月过生日好友数）",
+                    "type": "integer"
+                },
+                "total": {
+                    "description": "好友总数",
+                    "type": "integer"
+                }
+            }
+        },
+        "book_internal_service.TemperatureDist": {
+            "type": "object",
+            "properties": {
+                "cold": {
+                    "description": "拉",
+                    "type": "integer"
+                },
+                "cool": {
+                    "description": "凉",
+                    "type": "integer"
+                },
+                "hot": {
+                    "description": "夯",
+                    "type": "integer"
+                },
+                "mild": {
+                    "description": "温",
+                    "type": "integer"
+                },
+                "warm": {
+                    "description": "热",
+                    "type": "integer"
+                }
+            }
+        },
         "internal_handler.AddAccountReq": {
             "type": "object",
             "required": [
@@ -1165,6 +1523,25 @@
                 },
                 "old_password": {
                     "description": "旧密码",
+                    "type": "string"
+                }
+            }
+        },
+        "internal_handler.ChatRequest": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "history": {
+                    "description": "多轮上下文（可选）",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.Message"
+                    }
+                },
+                "message": {
+                    "description": "本次用户输入",
                     "type": "string"
                 }
             }
@@ -1491,6 +1868,791 @@
                 "nickname": {
                     "type": "string",
                     "maxLength": 64
+                }
+            }
+        },
+        "schema.ChatMessageAudioURL": {
+            "type": "object",
+            "properties": {
+                "extra": {
+                    "description": "Extra is used to store extra information for the audio url.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type of the audio, eg. \"audio/wav\" or \"audio/ogg\".",
+                    "type": "string"
+                },
+                "uri": {
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).\ndouble check with model implementations for detailed instructions on how to use this.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ChatMessageFileURL": {
+            "type": "object",
+            "properties": {
+                "extra": {
+                    "description": "Extra is used to store extra information for the file url.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type of the file, eg. \"application/pdf\", \"text/plain\".",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the file.",
+                    "type": "string"
+                },
+                "uri": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ChatMessageImageURL": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "description": "Detail is the quality of the image url.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ImageURLDetail"
+                        }
+                    ]
+                },
+                "extra": {
+                    "description": "Extra is used to store extra information for the image url.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type of the image, eg. \"image/png\".",
+                    "type": "string"
+                },
+                "uri": {
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).\ndouble check with model implementations for detailed instructions on how to use this.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ChatMessagePart": {
+            "type": "object",
+            "properties": {
+                "audio_url": {
+                    "description": "AudioURL is the audio url of the part, it's used when Type is \"audio_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessageAudioURL"
+                        }
+                    ]
+                },
+                "file_url": {
+                    "description": "FileURL is the file url of the part, it's used when Type is \"file_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessageFileURL"
+                        }
+                    ]
+                },
+                "image_url": {
+                    "description": "ImageURL is the image url of the part, it's used when Type is \"image_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessageImageURL"
+                        }
+                    ]
+                },
+                "text": {
+                    "description": "Text is the text of the part, it's used when Type is \"text\".",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "Type is the type of the part, eg. \"text\", \"image_url\", \"audio_url\", \"video_url\", \"file_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessagePartType"
+                        }
+                    ]
+                },
+                "video_url": {
+                    "description": "VideoURL is the video url of the part, it's used when Type is \"video_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessageVideoURL"
+                        }
+                    ]
+                }
+            }
+        },
+        "schema.ChatMessagePartType": {
+            "type": "string",
+            "enum": [
+                "text",
+                "image_url",
+                "audio_url",
+                "video_url",
+                "file_url",
+                "reasoning",
+                "tool_search_result"
+            ],
+            "x-enum-varnames": [
+                "ChatMessagePartTypeText",
+                "ChatMessagePartTypeImageURL",
+                "ChatMessagePartTypeAudioURL",
+                "ChatMessagePartTypeVideoURL",
+                "ChatMessagePartTypeFileURL",
+                "ChatMessagePartTypeReasoning",
+                "ChatMessagePartTypeToolSearchResult"
+            ]
+        },
+        "schema.ChatMessageVideoURL": {
+            "type": "object",
+            "properties": {
+                "extra": {
+                    "description": "Extra is used to store extra information for the video url.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type of the video, eg. \"video/mp4\".",
+                    "type": "string"
+                },
+                "uri": {
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL can either be a traditional URL or a special URL conforming to RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397).\ndouble check with model implementations for detailed instructions on how to use this.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.CompletionTokensDetails": {
+            "type": "object",
+            "properties": {
+                "reasoning_tokens": {
+                    "description": "ReasoningTokens tokens generated by the model for reasoning.\nThis is currently supported by OpenAI, Gemini, ARK and Qwen  chat models.\nFor other models, this field will be 0.",
+                    "type": "integer"
+                }
+            }
+        },
+        "schema.FunctionCall": {
+            "type": "object",
+            "properties": {
+                "arguments": {
+                    "description": "Arguments is the arguments to call the function with, in JSON format.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is the name of the function to call, it can be used to identify the specific function.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ImageURLDetail": {
+            "type": "string",
+            "enum": [
+                "high",
+                "low",
+                "auto"
+            ],
+            "x-enum-varnames": [
+                "ImageURLDetailHigh",
+                "ImageURLDetailLow",
+                "ImageURLDetailAuto"
+            ]
+        },
+        "schema.LogProb": {
+            "type": "object",
+            "properties": {
+                "bytes": {
+                    "description": "Bytes is a list of integers representing the UTF-8 bytes representation of the token.\nUseful in instances where characters are represented by multiple tokens and\ntheir byte representations must be combined to generate the correct text\nrepresentation. Can be `null` if there is no bytes representation for the token.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "logprob": {
+                    "description": "LogProb is the log probability of this token, if it is within the top 20 most likely tokens.\nOtherwise, the value `-9999.0` is used to signify that the token is very unlikely.",
+                    "type": "number"
+                },
+                "token": {
+                    "description": "Token represents the text of the token, which is a contiguous sequence of characters\n(e.g., a word, part of a word, or punctuation) as understood by the tokenization process used by the language model.",
+                    "type": "string"
+                },
+                "top_logprobs": {
+                    "description": "TopLogProbs is a list of the most likely tokens and their log probability, at this token position.\nIn rare cases, there may be fewer than the number of requested top_logprobs returned.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.TopLogProb"
+                    }
+                }
+            }
+        },
+        "schema.LogProbs": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "description": "Content is a list of message content tokens with log probability information.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.LogProb"
+                    }
+                }
+            }
+        },
+        "schema.Message": {
+            "type": "object",
+            "properties": {
+                "assistant_output_multi_content": {
+                    "description": "AssistantGenMultiContent is for receiving multimodal output from the model.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.MessageOutputPart"
+                    }
+                },
+                "content": {
+                    "description": "Content is for user text input and model text output.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "customized information for model implementation",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "multi_content": {
+                    "description": "if MultiContent is not empty, use this instead of Content\nif MultiContent is empty, use Content\nDeprecated: Use UserInputMultiContent for user multimodal inputs and AssistantGenMultiContent for model multimodal outputs.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.ChatMessagePart"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "reasoning_content": {
+                    "description": "ReasoningContent is the thinking process of the model, which will be included when the model returns reasoning content.",
+                    "type": "string"
+                },
+                "response_meta": {
+                    "$ref": "#/definitions/schema.ResponseMeta"
+                },
+                "role": {
+                    "$ref": "#/definitions/schema.RoleType"
+                },
+                "tool_call_id": {
+                    "description": "only for ToolMessage",
+                    "type": "string"
+                },
+                "tool_calls": {
+                    "description": "only for AssistantMessage",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.ToolCall"
+                    }
+                },
+                "tool_name": {
+                    "description": "only for ToolMessage",
+                    "type": "string"
+                },
+                "user_input_multi_content": {
+                    "description": "UserInputMultiContent passes multimodal content provided by the user to the model.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.MessageInputPart"
+                    }
+                }
+            }
+        },
+        "schema.MessageInputAudio": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageInputFile": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name represents the filename.\nOptional.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageInputImage": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "detail": {
+                    "description": "Detail is the quality of the image url.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ImageURLDetail"
+                        }
+                    ]
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageInputPart": {
+            "type": "object",
+            "properties": {
+                "audio": {
+                    "description": "Audio  is the audio input of the part, it's used when Type is \"audio_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageInputAudio"
+                        }
+                    ]
+                },
+                "extra": {
+                    "description": "Extra is used to store extra information.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file": {
+                    "description": "File is the file input of the part, it's used when Type is \"file_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageInputFile"
+                        }
+                    ]
+                },
+                "image": {
+                    "description": "Image is the image input of the part, it's used when Type is \"image_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageInputImage"
+                        }
+                    ]
+                },
+                "text": {
+                    "type": "string"
+                },
+                "tool_search_result": {
+                    "description": "ToolSearchResult holds the result of a tool search request, containing the matched tool names and their definitions.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ToolSearchResult"
+                        }
+                    ]
+                },
+                "type": {
+                    "$ref": "#/definitions/schema.ChatMessagePartType"
+                },
+                "video": {
+                    "description": "Video is the video input of the part, it's used when Type is \"video_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageInputVideo"
+                        }
+                    ]
+                }
+            }
+        },
+        "schema.MessageInputVideo": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageOutputAudio": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageOutputImage": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageOutputPart": {
+            "type": "object",
+            "properties": {
+                "audio": {
+                    "description": "Audio is the audio output of the part, used when Type is ChatMessagePartTypeAudioURL.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageOutputAudio"
+                        }
+                    ]
+                },
+                "extra": {
+                    "description": "Extra is used to store extra information.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "image": {
+                    "description": "Image is the image output of the part, used when Type is ChatMessagePartTypeImageURL.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageOutputImage"
+                        }
+                    ]
+                },
+                "reasoning": {
+                    "description": "Reasoning contains the reasoning content generated by the model.\nUsed when Type is ChatMessagePartTypeReasoning.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageOutputReasoning"
+                        }
+                    ]
+                },
+                "text": {
+                    "description": "Text is the text of the part, it's used when Type is \"text\".",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "Type is the type of the part, e.g. \"text\", \"image_url\", \"audio_url\", \"video_url\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.ChatMessagePartType"
+                        }
+                    ]
+                },
+                "video": {
+                    "description": "Video is the video output of the part, used when Type is ChatMessagePartTypeVideoURL.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.MessageOutputVideo"
+                        }
+                    ]
+                }
+            }
+        },
+        "schema.MessageOutputReasoning": {
+            "type": "object",
+            "properties": {
+                "signature": {
+                    "description": "Signature contains encrypted reasoning tokens.\nRequired by some models when passing reasoning context back in subsequent requests.",
+                    "type": "string"
+                },
+                "text": {
+                    "description": "Text is either the thought summary or the raw reasoning text itself.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.MessageOutputVideo": {
+            "type": "object",
+            "properties": {
+                "base64data": {
+                    "description": "Base64Data represents the binary data in Base64 encoded string format.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Deprecated: Use MessageOutputPart.Extra or MessageInputPart.Extra to set additional metadata instead.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "file_id": {
+                    "description": "FileID is an opaque reference to a file hosted by the model provider.\nIt may be a file ID or a provider-specific file URI. Support depends on the model and API.\nChoose exactly one of URL, Base64Data or FileID when providing media input.",
+                    "type": "string"
+                },
+                "mime_type": {
+                    "description": "MIMEType is the mime type , eg.\"image/png\",\"\"audio/wav\" etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is primarily used for HTTP or HTTPS access links.\nFor data in the format 'data:[\u003cmediatype\u003e][;base64],\u003cdata\u003e' (the 'data' URL Schema of RFC-2397 (https://www.rfc-editor.org/rfc/rfc2397)),\nit is recommended to use Base64Data and MIMEType fields separately instead.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.PromptTokenDetails": {
+            "type": "object",
+            "properties": {
+                "cache_write_tokens": {
+                    "description": "CacheWriteTokens is the number of prompt tokens written to the cache.",
+                    "type": "integer"
+                },
+                "cached_tokens": {
+                    "description": "CachedTokens is the number of prompt tokens read from the cache.",
+                    "type": "integer"
+                }
+            }
+        },
+        "schema.ResponseMeta": {
+            "type": "object",
+            "properties": {
+                "finish_reason": {
+                    "description": "FinishReason is the reason why the chat response is finished.\nIt's usually \"stop\", \"length\", \"tool_calls\", \"content_filter\", \"null\". This is defined by chat model implementation.",
+                    "type": "string"
+                },
+                "logprobs": {
+                    "description": "LogProbs is Log probability information.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.LogProbs"
+                        }
+                    ]
+                },
+                "usage": {
+                    "description": "Usage is the token usage of the chat response, whether usage exists depends on whether the chat model implementation returns.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.TokenUsage"
+                        }
+                    ]
+                }
+            }
+        },
+        "schema.RoleType": {
+            "type": "string",
+            "enum": [
+                "assistant",
+                "user",
+                "system",
+                "tool"
+            ],
+            "x-enum-varnames": [
+                "Assistant",
+                "User",
+                "System",
+                "Tool"
+            ]
+        },
+        "schema.TokenUsage": {
+            "type": "object",
+            "properties": {
+                "completion_token_details": {
+                    "description": "CompletionTokensDetails is breakdown of completion tokens.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.CompletionTokensDetails"
+                        }
+                    ]
+                },
+                "completion_tokens": {
+                    "description": "CompletionTokens is the number of completion tokens.",
+                    "type": "integer"
+                },
+                "prompt_token_details": {
+                    "description": "PromptTokenDetails is a breakdown of the prompt tokens.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.PromptTokenDetails"
+                        }
+                    ]
+                },
+                "prompt_tokens": {
+                    "description": "PromptTokens is the number of prompt tokens, including all the input tokens of this request.",
+                    "type": "integer"
+                },
+                "total_tokens": {
+                    "description": "TotalTokens is the total number of tokens.",
+                    "type": "integer"
+                }
+            }
+        },
+        "schema.ToolCall": {
+            "type": "object",
+            "properties": {
+                "extra": {
+                    "description": "Extra is used to store extra information for the tool call.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "function": {
+                    "description": "Function is the function call to be made.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.FunctionCall"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "ID is the id of the tool call, it can be used to identify the specific tool call.",
+                    "type": "string"
+                },
+                "index": {
+                    "description": "Index is used when there are multiple tool calls in a message.\nIn stream mode, it's used to identify the chunk of the tool call for merging.",
+                    "type": "integer"
+                },
+                "type": {
+                    "description": "Type is the type of the tool call, default is \"function\".",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ToolInfo": {
+            "type": "object",
+            "properties": {
+                "desc": {
+                    "description": "Used to tell the model how/when/why to use the tool.\nYou can provide few-shot examples as a part of the description.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra is the extra information for the tool.",
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "name": {
+                    "description": "The unique name of the tool that clearly communicates its purpose.",
+                    "type": "string"
+                }
+            }
+        },
+        "schema.ToolSearchResult": {
+            "type": "object",
+            "properties": {
+                "tools": {
+                    "description": "Tools contains the full definitions of matched tools that were not previously\nregistered. Their complete definitions are required so that the model can\nunderstand their parameters and usage.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.ToolInfo"
+                    }
+                }
+            }
+        },
+        "schema.TopLogProb": {
+            "type": "object",
+            "properties": {
+                "bytes": {
+                    "description": "Bytes is a list of integers representing the UTF-8 bytes representation of the token.\nUseful in instances where characters are represented by multiple tokens and\ntheir byte representations must be combined to generate the correct text\nrepresentation. Can be `null` if there is no bytes representation for the token.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "logprob": {
+                    "description": "LogProb is the log probability of this token, if it is within the top 20 most likely tokens.\nOtherwise, the value `-9999.0` is used to signify that the token is very unlikely.",
+                    "type": "number"
+                },
+                "token": {
+                    "description": "Token represents the text of the token, which is a contiguous sequence of characters\n(e.g., a word, part of a word, or punctuation) as understood by the tokenization process used by the language model.",
+                    "type": "string"
                 }
             }
         }

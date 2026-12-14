@@ -27,14 +27,24 @@ func NewAIHandler(agent *ai.Agent, chatRepo *repository.ChatRepo, logger *zap.Lo
 	return &AIHandler{agent: agent, chatRepo: chatRepo, logger: logger}
 }
 
+// ChatRequest AI 对话请求
 type ChatRequest struct {
-	Message string            `json:"message" binding:"required"`
-	History []*schema.Message `json:"history"`
+	Message string            `json:"message" binding:"required"` // 本次用户输入
+	History []*schema.Message `json:"history"`                    // 多轮上下文（可选）
 }
 
-// 接受req 进入agent 等待回复 返回response
+// ChatNoSSE 非流式对话（整段返回）
 // 这里从前端参数里接受历史数据个人觉得有问题 觉得应该是后端自己从会话历史中自己处理 后端自己内部维护 不过不清楚 暂时先这样吧
 // 这里要注意 中国会被Gemini给拦截，需要自己处理换其他的VPN
+// @Summary AI 对话（非流式）
+// @Description 发送消息给 AI，等待完整回复后一次性返回
+// @Tags AI助手
+// @Accept json
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body ChatRequest true "对话请求"
+// @Success 200 {object} response.Response
+// @Router /api/v1/ai/chat [post]
 func (h *AIHandler) ChatNoSSE(c *gin.Context) {
 	var req ChatRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -58,7 +68,16 @@ func (h *AIHandler) ChatNoSSE(c *gin.Context) {
 	response.OK(c, reply)
 }
 
-// 流式对话 SSE
+// ChatSSE 流式对话（SSE）
+// @Summary AI 对话（SSE 流式）
+// @Description 发送消息给 AI，返回 SSE 流。事件 data 为 JSON：{"content":"文本","tool_call":"工具名","error":"错误","done":bool}
+// @Tags AI助手
+// @Accept json
+// @Produce text/event-stream
+// @Param Authorization header string true "Bearer <token>"
+// @Param body body ChatRequest true "对话请求"
+// @Success 200 {string} string "SSE 事件流"
+// @Router /api/v1/ai/chat-sse [post]
 func (h *AIHandler) ChatSSE(c *gin.Context) {
 	var req ChatRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -155,6 +174,14 @@ func (h *AIHandler) ChatSSE(c *gin.Context) {
 	}
 }
 
+// History 查询 AI 对话历史
+// @Summary AI 对话历史
+// @Description 返回当前用户最近的历史对话（时间正序），默认 50 条
+// @Tags AI助手
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} response.Response
+// @Router /api/v1/ai/history [get]
 func (h *AIHandler) History(c *gin.Context) {
 	userId := c.GetUint("user_id")
 
@@ -166,6 +193,13 @@ func (h *AIHandler) History(c *gin.Context) {
 	response.OK(c, gin.H{"list": msgs})
 }
 
+// ClearHistory 清空 AI 对话历史
+// @Summary 清空 AI 对话历史
+// @Tags AI助手
+// @Produce json
+// @Param Authorization header string true "Bearer <token>"
+// @Success 200 {object} response.Response
+// @Router /api/v1/ai/history [delete]
 func (h *AIHandler) ClearHistory(c *gin.Context) {
 	userId := c.GetUint("user_id")
 	if err := h.chatRepo.Clear(c, userId); err != nil {
