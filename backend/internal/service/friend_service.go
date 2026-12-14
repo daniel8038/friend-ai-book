@@ -276,6 +276,69 @@ func (s *FriendService) AdjustFavorability(ctx context.Context, userID, friendID
 	return err
 }
 
+// RefreshTemperature 按最近互动时间刷新某用户全部好友的关系温度。
+// 规则（与好感度映射相互独立，纯按互动间隔）：
+//
+//	<=7天 夯 | <=30天 热 | <=90天 温 | <=180天 凉 | >180天 拉
+//
+// 从未互动的好友跳过不处理。
+func (s *FriendService) RefreshTemperature(ctx context.Context, userID uint) error {
+	friends, err := s.friendRepo.ListAll(ctx, userID)
+	if err != nil {
+		return err
+	}
+
+	now := time.Now()
+	for i := range friends {
+		f := &friends[i]
+		if f.LastInteract == nil {
+			continue // 从未互动，跳过
+		}
+		days := int(now.Sub(*f.LastInteract).Hours() / 24)
+
+		var temp model.Temperature
+		switch {
+		case days <= 7:
+			temp = model.TempHot
+		case days <= 30:
+			temp = model.TempWarm
+		case days <= 90:
+			temp = model.TempMild
+		case days <= 180:
+			temp = model.TempCool
+		default:
+			temp = model.TempCold
+		}
+
+		// 温度没变化就不写库，减少无效 UPDATE
+		if temp == f.Temperature {
+			continue
+		}
+		if err := s.friendRepo.Update(ctx, userID, f.ID, map[string]interface{}{
+			"temperature": temp,
+		}); err != nil {
+			s.logger.Error("刷新温度失败", zap.Uint("friend_id", f.ID), zap.Error(err))
+		}
+	}
+	return nil
+}
+
+// RefreshAllUsersTemperature 刷新所有用户的关系温度（定时任务调用）
+func (s *FriendService) RefreshAllUsersTemperature(ctx context.Context) error {
+	userIDs, err := s.friendRepo.ListAllUserIDs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, uid := range userIDs {
+		if err := s.RefreshTemperature(ctx, uid); err != nil {
+			s.logger.Error("刷新用户温度失败", zap.Uint("user_id", uid), zap.Error(err))
+			continue
+		}
+	}
+	s.logger.Info("全量温度刷新完成", zap.Int("users", len(userIDs)))
+	return nil
+}
+
 // ListColdFriends 查询「关系变凉」好友（凉/拉），分页
 func (s *FriendService) ListColdFriends(ctx context.Context, userID uint, page, pageSize int) (*FriendListResult, error) {
 	if page <= 0 {

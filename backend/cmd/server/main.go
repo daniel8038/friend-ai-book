@@ -57,6 +57,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("初始化 AI Agent 失败: %v", err)
 	}
+
+	// 9. 定时任务（每天凌晨 1 点：刷新关系温度 + 生成生日提醒）
+	initialize.StartCronJobs(
+		container.UserRepo,
+		container.FriendService,
+		container.ReminderService,
+		applogger,
+	)
 	// 启动gin 增加中间件 控制错误main
 	r := router.Setup(container, applogger, cfg, aiagent)
 
