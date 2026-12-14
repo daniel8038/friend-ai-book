@@ -80,6 +80,7 @@ func InitDB(cfg *config.MysqlConfig) (*gorm.DB, error) {
 		&model.Group{},
 		&model.Tag{},
 		&model.Interaction{},
+		&model.ChatMessage{},
 	); err != nil {
 		return nil, fmt.Errorf("自动迁移失败: %w", err)
 	}

@@ -2,8 +2,10 @@ package handler
 
 import (
 	"book/internal/ai"
+	"book/internal/model"
 	"book/internal/pkg/errcode"
 	"book/internal/pkg/response"
+	"book/internal/repository"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,12 +18,13 @@ import (
 )
 
 type AIHandler struct {
-	agent  *ai.Agent
-	logger *zap.Logger
+	agent    *ai.Agent
+	chatRepo *repository.ChatRepo
+	logger   *zap.Logger
 }
 
-func NewAIHandler(agent *ai.Agent, logger *zap.Logger) *AIHandler {
-	return &AIHandler{agent: agent, logger: logger}
+func NewAIHandler(agent *ai.Agent, chatRepo *repository.ChatRepo, logger *zap.Logger) *AIHandler {
+	return &AIHandler{agent: agent, chatRepo: chatRepo, logger: logger}
 }
 
 type ChatRequest struct {
@@ -143,11 +146,11 @@ func (h *AIHandler) ChatSSE(c *gin.Context) {
 	// 结束对话
 	c.SSEvent("message", `{"content":"","done":true}`)
 	// ======== 聊天记录持久化（失败不影响对话主流程） ========
-	// msgs := []*model.ChatMessage{
-	// 	{UserID: userID, Role: "user", Content: req.Message},
-	// 	{UserID: userID, Role: "assistant", Content: reply},
-	// }
-	// if err := h.chatRepo.CreateBatch(context.Background(), msgs); err != nil {
-	// 	h.logger.Warn("保存聊天记录失败", zap.Uint("user_id", userID), zap.Error(err))
-	// }
+	msgs := []*model.ChatMessage{
+		{UserID: userID, Role: "user", Content: req.Message},
+		{UserID: userID, Role: "assistant", Content: reply},
+	}
+	if err := h.chatRepo.CreateBatch(context.Background(), msgs); err != nil {
+		h.logger.Warn("保存聊天记录失败", zap.Uint("user_id", userID), zap.Error(err))
+	}
 }

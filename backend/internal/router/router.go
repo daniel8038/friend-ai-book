@@ -87,7 +87,7 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			auth.GET("/stats/temperature-distribution", statsHandler.TemperatureDistribution)
 			auth.GET("/stats/interaction-trend", statsHandler.InteractionTrend)
 			// 聊天
-			aiHandler := handler.NewAIHandler(agent, logger)
+			aiHandler := handler.NewAIHandler(agent, container.ChatRepo, logger)
 			auth.POST("/ai/chat", aiHandler.ChatNoSSE)
 			auth.POST("/ai/chat-sse", aiHandler.ChatSSE)
 		}
