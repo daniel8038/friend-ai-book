@@ -63,13 +63,19 @@ type JWTConfig struct {
 	Issuer      string `mapstructure:"issuer"`
 	ExpireHours int    `mapstructure:"expire_hours"`
 }
+
+type RateLimitConfig struct {
+	Enabled        bool `mapstructure:"enabled"`
+	LimitPerMinute int  `mapstructure:"limit_per_minute"`
+}
 type Config struct {
-	Server ServerConfig `mapstructure:"server"`
-	Log    LogConfig    `mapstructure:"log"`
-	Mysql  MysqlConfig  `mapstructure:"mysql"`
-	JWT    JWTConfig    `mapstructure:"jwt"`
-	Redis  RedisConfig  `mapstructure:"redis"`
-	OpenAI OpenAIConfig `mapstructure:"openai"`
+	Server    ServerConfig    `mapstructure:"server"`
+	Log       LogConfig       `mapstructure:"log"`
+	Mysql     MysqlConfig     `mapstructure:"mysql"`
+	JWT       JWTConfig       `mapstructure:"jwt"`
+	Redis     RedisConfig     `mapstructure:"redis"`
+	OpenAI    OpenAIConfig    `mapstructure:"openai"`
+	RateLimit RateLimitConfig `mapstructure:"rate_limit"`
 }
 
 func LoadConfig(path string) (*Config, error) {

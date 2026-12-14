@@ -7,15 +7,17 @@ import (
 	"book/internal/initialize"
 	"book/internal/middleware"
 	"book/internal/pkg/response"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 )
 
 // 实现路由分组
-func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Config, agent *ai.Agent) *gin.Engine {
+func Setup(container *initialize.Container, rdb *redis.Client, logger *zap.Logger, cfg *config.Config, agent *ai.Agent) *gin.Engine {
 	r := gin.New()
 
 	r.Use(gin.Recovery())
@@ -31,6 +33,10 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	app := r.Group("/api/v1")
+	// 限流：每 IP 每路径每分钟 N 次（可配置开关）
+	if cfg.RateLimit.Enabled {
+		app.Use(middleware.RateLimit(rdb, cfg.RateLimit.LimitPerMinute, time.Minute))
+	}
 	//代码块 作用域：块里声明的变量（如 userHandler）出了 } 就不能再用
 	{
 		// ---- 用户（无需鉴权）----

@@ -67,7 +67,7 @@ func main() {
 		applogger,
 	)
 	// 启动gin 增加中间件 控制错误main
-	r := router.Setup(container, applogger, cfg, aiagent)
+	r := router.Setup(container, rdb, applogger, cfg, aiagent)
 
 	applogger.Info("程序启动 监听端口", zap.Int("port", cfg.Server.Port))
 
