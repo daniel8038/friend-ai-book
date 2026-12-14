@@ -154,3 +154,23 @@ func (h *AIHandler) ChatSSE(c *gin.Context) {
 		h.logger.Warn("保存聊天记录失败", zap.Uint("user_id", userID), zap.Error(err))
 	}
 }
+
+func (h *AIHandler) History(c *gin.Context) {
+	userId := c.GetUint("user_id")
+
+	msgs, err := h.chatRepo.LIstRecent(c, userId, 50)
+	if err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"list": msgs})
+}
+
+func (h *AIHandler) ClearHistory(c *gin.Context) {
+	userId := c.GetUint("user_id")
+	if err := h.chatRepo.Clear(c, userId); err != nil {
+		response.FailWithMsg(c, errcode.InternalError, err.Error())
+		return
+	}
+	response.OKWithMsg(c, nil, "已清空对话记录")
+}

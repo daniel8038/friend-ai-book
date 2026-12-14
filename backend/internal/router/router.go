@@ -90,6 +90,8 @@ func Setup(container *initialize.Container, logger *zap.Logger, cfg *config.Conf
 			aiHandler := handler.NewAIHandler(agent, container.ChatRepo, logger)
 			auth.POST("/ai/chat", aiHandler.ChatNoSSE)
 			auth.POST("/ai/chat-sse", aiHandler.ChatSSE)
+			auth.GET("/ai/history", aiHandler.History)
+			auth.DELETE("/ai/history", aiHandler.ClearHistory)
 		}
 	}
 	return r
