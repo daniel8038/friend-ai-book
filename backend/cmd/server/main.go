@@ -51,6 +51,7 @@ func main() {
 		container.FriendService,
 		container.InteractionService,
 		container.StatsService,
+		container.ReminderService,
 		applogger,
 	)
 	aiagent, err := ai.CreateAgent(context.Background(), &cfg.OpenAI, tools, applogger)

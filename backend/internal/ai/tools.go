@@ -16,6 +16,7 @@ type Tools struct {
 	friendSvc   *service.FriendService
 	interactSvc *service.InteractionService
 	statsSvc    *service.StatsService
+	reminderSvc *service.ReminderService
 	logger      *zap.Logger
 }
 
@@ -24,16 +25,21 @@ func NewTools(
 	friendSvc *service.FriendService,
 	interactSvc *service.InteractionService,
 	statsSvc *service.StatsService,
+	reminderSvc *service.ReminderService,
 	logger *zap.Logger,
 ) *Tools {
 	t := &Tools{
 		friendSvc:   friendSvc,
 		interactSvc: interactSvc,
 		statsSvc:    statsSvc,
+		reminderSvc: reminderSvc,
 		logger:      logger,
 	}
 	// 注册tool 向tools中append工具
 	t.registerFriendTools()
+	t.registerInteractionTools()
+	t.registerStatsTools()
+	t.registerReminderTools()
 	return t
 }
 
@@ -205,6 +211,7 @@ func (t *Tools) registerFriendTools() {
 	)
 	t.tools = append(t.tools, toolAdjust)
 }
+
 func (t *Tools) registerInteractionTools() {
 	// ---- 记录互动 ----
 	type addInteractionArgs struct {
@@ -265,3 +272,48 @@ func (t *Tools) registerInteractionTools() {
 }
 
 // ==================== 提醒相关工具 ====================
+
+func (t *Tools) registerStatsTools() {
+	// ---- 获取社交圈统计数据 ----
+
+	toolStats, _ := utils.InferTool(
+		"get_friend_stats",
+		"获取当前用户的社交圈统计数据，包括好友总数、温度分布、关系变凉数等。用于社交圈整体分析。",
+		func(ctx context.Context, args *struct{}) (string, error) {
+			stats, err := t.statsSvc.GetOverview(ctx, t.getUserID(ctx))
+			if err != nil {
+				return fmt.Sprintf("统计失败: %v", err), nil
+			}
+			return stats.ToSummary(), nil
+		},
+	)
+	t.tools = append(t.tools, toolStats)
+}
+
+// ==================== 提醒相关工具 ====================
+
+func (t *Tools) registerReminderTools() {
+	type getRemindersArgs struct {
+		Type string `json:"type" jsonschema_description:"today今日 upcoming近期，默认today"`
+	}
+	toolReminders, _ := utils.InferTool(
+		"get_reminders",
+		"获取生日/纪念日提醒，type 可选 today 或 upcoming",
+		func(ctx context.Context, args *getRemindersArgs) (string, error) {
+			reminders, err := t.reminderSvc.GetReminders(ctx, t.getUserID(ctx), args.Type)
+			if err != nil {
+				return fmt.Sprintf("查询失败: %v", err), nil
+			}
+			if len(reminders) == 0 {
+				return "暂无提醒", nil
+			}
+			result := "提醒列表:\n"
+			for i, r := range reminders {
+				result += fmt.Sprintf("%d. %s（%s 提前%d天）\n",
+					i+1, r.Title, r.Date.Format("2006-01-02"), r.DaysInAdvance)
+			}
+			return result, nil
+		},
+	)
+	t.tools = append(t.tools, toolReminders)
+}

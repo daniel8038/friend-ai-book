@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"book/internal/ai/prompts"
 	"book/internal/config"
 	"context"
 	"errors"
@@ -33,11 +34,11 @@ func CreateAgent(ctx context.Context, cfg *config.OpenAIConfig, tools *Tools, lo
 		Tools: tools.GetTools(),
 	}
 
-	// 创建 agent
+	// Persona 来自 prompts/persona.md（embed），换场景可换 prompts.Xxx
 	reactAgent, err := react.NewAgent(ctx, &react.AgentConfig{
 		ToolCallingModel: chatModel,
 		ToolsConfig:      toolsConfig,
-		MessageModifier:  react.NewPersonaModifier("你是一个智能助手，请根据用户的问题给出回答。"),
+		MessageModifier:  react.NewPersonaModifier(prompts.PersonaChat),
 		MaxStep:          20,
 	})
 	if err != nil {
