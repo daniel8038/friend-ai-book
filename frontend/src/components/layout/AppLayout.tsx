@@ -9,14 +9,78 @@ import { useAuthStore } from '@/stores/auth'
 import { useProfile } from '@/hooks/queries/useUser'
 import { Avatar } from '@/components/ui/Basics'
 
+function NavIcon({ name }: { name: string }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  }
+  if (name === 'dashboard') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </svg>
+    )
+  }
+  if (name === 'friends') {
+    return (
+      <svg {...common}>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="3" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    )
+  }
+  if (name === 'interactions') {
+    return (
+      <svg {...common}>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    )
+  }
+  if (name === 'reminders') {
+    return (
+      <svg {...common}>
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+    )
+  }
+  if (name === 'stats') {
+    return (
+      <svg {...common}>
+        <path d="M4 19V5" />
+        <path d="M4 19h16" />
+        <path d="M8 16v-5" />
+        <path d="M12 16V8" />
+        <path d="M16 16v-3" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3l1.6 4.8L18.5 9.4l-4.9 1.6L12 16l-1.6-5L5.5 9.4l4.9-1.6z" />
+    </svg>
+  )
+}
+
 /** 导航配置（集中管理，便于扩展） */
 const NAV_ITEMS = [
-  { to: '/dashboard', icon: '◎', label: '仪表盘', hint: '社交圈总览' },
-  { to: '/friends', icon: '👥', label: '好友', hint: '关系管理' },
-  { to: '/interactions', icon: '✦', label: '互动', hint: '点滴记录' },
-  { to: '/reminders', icon: '⏰', label: '提醒', hint: '生日纪念日' },
-  { to: '/stats', icon: '▤', label: '统计', hint: '数据分析' },
-  { to: '/ai', icon: '✨', label: 'AI 助手', hint: '对话' },
+  { to: '/dashboard', icon: 'dashboard', label: '仪表盘', hint: '社交圈总览' },
+  { to: '/friends', icon: 'friends', label: '好友', hint: '关系管理' },
+  { to: '/interactions', icon: 'interactions', label: '互动', hint: '点滴记录' },
+  { to: '/reminders', icon: 'reminders', label: '提醒', hint: '生日纪念日' },
+  { to: '/stats', icon: 'stats', label: '统计', hint: '数据分析' },
+  { to: '/ai', icon: 'ai', label: 'AI 助手', hint: '对话' },
 ]
 
 export default function AppLayout() {
@@ -37,57 +101,44 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen flex bg-ink-950">
       {/* ===== 侧边栏 ===== */}
-      <aside className="w-60 shrink-0 flex flex-col border-r border-ink-700/50 bg-ink-900/60 backdrop-blur-sm sticky top-0 h-screen">
+      <aside className="w-[220px] shrink-0 flex flex-col border-r border-ink-700 bg-white sticky top-0 h-screen">
         {/* Logo */}
-        <div className="flex items-center gap-2.5 px-5 h-16 border-b border-ink-700/50">
-          <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-sm font-bold shadow-glow">
+        <div className="flex items-center gap-2.5 px-5 h-16">
+          <div className="h-8 w-8 rounded-full bg-brand-600 flex items-center justify-center text-white text-xs font-semibold">
             FB
           </div>
           <div className="leading-tight">
-            <div className="text-sm font-bold tracking-wide">FriendBook</div>
-            <div className="text-[10px] text-fog-500 tracking-widest">AI · 智能好友管理</div>
+            <div className="text-sm font-semibold tracking-wide">FriendBook</div>
+            <div className="text-[11px] text-fog-500">关系，慢慢记得住</div>
           </div>
         </div>
 
         {/* 导航 */}
-        <nav className="flex-1 px-3 py-4 flex flex-col gap-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-2 flex flex-col gap-0.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+                `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
                   isActive
-                    ? 'bg-gradient-to-r from-brand-500/15 to-transparent text-fog-900 font-medium'
-                    : 'text-fog-500 hover:text-fog-900 hover:bg-ink-700/40'
+                    ? 'bg-ink-950 text-fog-900 font-medium'
+                    : 'text-fog-500 hover:text-fog-900 hover:bg-ink-950/70'
                 }`
               }
             >
-              {({ isActive }) => (
-                <>
-                  {/* 当前项指示条 */}
-                  <span
-                    className={`absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-gradient-to-b from-brand-400 to-brand-600 transition-all duration-200 ${
-                      isActive ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-0'
-                    }`}
-                  />
-                  <span className="text-base w-5 text-center">{item.icon}</span>
-                  <span className="flex-1">{item.label}</span>
-                  <span className="text-[10px] text-fog-300 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {item.hint}
-                  </span>
-                </>
-              )}
+              <NavIcon name={item.icon} />
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
 
         {/* 底部用户卡片 */}
-        <div className="p-3 border-t border-ink-700/50">
+        <div className="p-3 border-t border-ink-700">
           <NavLink
             to="/profile"
             className={`flex items-center gap-3 p-2.5 rounded-xl transition-colors ${
-              location.pathname === '/profile' ? 'bg-ink-700/50' : 'hover:bg-ink-700/40'
+              location.pathname === '/profile' ? 'bg-ink-950' : 'hover:bg-ink-950'
             }`}
           >
             <Avatar id={user?.id ?? 0} name={user?.nickname || user?.username || '友'} size={34} />
@@ -108,17 +159,19 @@ export default function AppLayout() {
       {/* ===== 内容区 ===== */}
       <main className="flex-1 min-w-0 flex flex-col">
         {/* 顶栏：当前页面标识（依据路由自动推导） */}
-        <header className="h-16 shrink-0 flex items-center justify-between px-8 border-b border-ink-700/50 bg-ink-950/80 backdrop-blur-sm sticky top-0 z-10">
-          <div className="text-sm text-fog-500">
-            {NAV_ITEMS.find((n) => location.pathname.startsWith(n.to))?.hint ?? '个人中心'} · FriendBook AI
-          </div>
-          <div className="text-xs text-fog-300">
-            让每一段关系，都被认真对待
+        <header className="h-16 shrink-0 flex items-center px-8 border-b border-ink-700 bg-ink-950/90 backdrop-blur-sm sticky top-0 z-10">
+          <div>
+            <div className="text-sm font-medium text-fog-900">
+              {NAV_ITEMS.find((n) => location.pathname.startsWith(n.to))?.label ?? '个人中心'}
+            </div>
+            <div className="text-[11px] text-fog-500">
+              {NAV_ITEMS.find((n) => location.pathname.startsWith(n.to))?.hint ?? '账号与偏好'}
+            </div>
           </div>
         </header>
 
         {/* 页面容器 */}
-        <div className="flex-1 p-8 overflow-x-hidden">
+        <div className="flex-1 px-8 py-7 overflow-x-hidden">
           <Outlet />
         </div>
       </main>

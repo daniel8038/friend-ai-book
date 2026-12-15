@@ -41,7 +41,7 @@ export default function Pagination({ page, pageSize, total, onChange }: Paginati
             key={p}
             className={`${btnBase} ${
               p === page
-                ? 'bg-gradient-to-r from-brand-500 to-brand-600 text-white font-semibold'
+                ? 'bg-brand-600 text-white font-semibold'
                 : 'bg-ink-700/50 hover:bg-ink-700'
             }`}
             onClick={() => onChange(p)}

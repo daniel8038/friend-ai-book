@@ -125,18 +125,18 @@ export default function Login() {
   return (
     <div className="min-h-screen flex bg-ink-950">
       {/* ===== 左：品牌区（小屏隐藏） ===== */}
-      <div ref={brandRef} className="relative hidden lg:flex w-[46%] flex-col justify-between p-12 overflow-hidden border-r border-ink-700/40">
+      <div ref={brandRef} className="relative hidden lg:flex w-[46%] flex-col justify-between p-12 overflow-hidden bg-[#2A2420] text-[#F6F1EA]">
         {/* 漂浮光斑 */}
-        <div data-orb="1" className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-brand-500/20 blur-3xl" />
-        <div data-orb="2" className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-sky-500/10 blur-3xl" />
+        <div data-orb="1" className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[#C46A3A]/30 blur-3xl" />
+        <div data-orb="2" className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#E8C4A8]/10 blur-3xl" />
 
         {/* Slogan */}
         <div className="relative">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-bold shadow-glow">
+            <div className="h-9 w-9 rounded-full bg-[#F6F1EA] text-[#2A2420] flex items-center justify-center text-xs font-semibold">
               FB
             </div>
-            <span className="text-lg font-bold tracking-wide">FriendBook AI</span>
+            <span className="text-lg font-semibold tracking-wide">FriendBook</span>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export default function Login() {
             都被
             <span className="bg-gradient-to-r from-brand-400 to-rose-400 bg-clip-text text-transparent"> 认真对待</span>
           </h1>
-          <p className="mt-5 text-sm leading-relaxed text-fog-500 max-w-sm">
+          <p className="mt-5 text-sm leading-relaxed text-[#D9CFC3] max-w-sm">
             好感度、关系温度、多平台账号、互动点滴 ——
             用 AI 助手管理你的社交圈，从「夯」到「拉」，一切关系尽在掌握。
           </p>
@@ -173,7 +173,7 @@ export default function Login() {
           </div>
         </div>
 
-        <p className="relative text-xs text-fog-300">Gin + GORM + Eino · 前后端分离教学项目</p>
+        <p className="relative text-xs text-[#A89888]">把散落的关系，收进一本清楚的册子</p>
       </div>
 
       {/* ===== 右：表单区 ===== */}
@@ -185,7 +185,7 @@ export default function Login() {
           </p>
 
           {/* 模式切换 */}
-          <div className="mt-7 flex p-1 rounded-xl bg-ink-800 border border-ink-700/60 text-sm">
+          <div className="mt-7 flex p-1 rounded-xl bg-ink-950 border border-ink-700 text-sm">
             {(['login', 'register'] as Mode[]).map((m) => (
               <button
                 key={m}
@@ -193,7 +193,7 @@ export default function Login() {
                 onClick={() => switchMode(m)}
                 className={`flex-1 h-9 rounded-lg transition-all duration-200 ${
                   mode === m
-                    ? 'bg-gradient-to-r from-brand-500 to-brand-600 text-white font-medium shadow-glow'
+                    ? 'bg-white text-fog-900 font-medium shadow-card'
                     : 'text-fog-500 hover:text-fog-900'
                 }`}
               >

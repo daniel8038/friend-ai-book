@@ -58,7 +58,7 @@ export default function PlatformDonut({ data }: { data: PlatformDistItem[] | nul
       <svg ref={svgRef} width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="shrink-0">
         <g transform={`translate(${SIZE / 2},${SIZE / 2}) rotate(-90)`}>
           {/* 背景环 */}
-          <circle r={R} fill="none" stroke="#161B26" strokeWidth={STROKE} />
+          <circle r={R} fill="none" stroke="#E4DDD2" strokeWidth={STROKE} />
           {/* 数据扇区：dasharray = [弧长, 空隙]，offset 控制起点 */}
           {segments.map((s, i) => (
             <circle
@@ -77,10 +77,10 @@ export default function PlatformDonut({ data }: { data: PlatformDistItem[] | nul
           ))}
         </g>
         {/* 中心总数 */}
-        <text x={SIZE / 2} y={SIZE / 2 - 2} textAnchor="middle" fontSize="24" fontWeight="700" fill="#E8ECF3">
+        <text x={SIZE / 2} y={SIZE / 2 - 2} textAnchor="middle" fontSize="24" fontWeight="700" fill="#1C1917">
           {total}
         </text>
-        <text x={SIZE / 2} y={SIZE / 2 + 16} textAnchor="middle" fontSize="10" fill="#5A6478">
+        <text x={SIZE / 2} y={SIZE / 2 + 16} textAnchor="middle" fontSize="10" fill="#78716C">
           账号总数
         </text>
       </svg>

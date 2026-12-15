@@ -59,12 +59,12 @@ function FavorGauge({ avg }: { avg: number }) {
       <svg width="132" height="132" viewBox="0 0 132 132" className="shrink-0">
         <defs>
           <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FFB25C" />
-            <stop offset="100%" stopColor="#F0653A" />
+            <stop offset="0%" stopColor="#E0A070" />
+            <stop offset="100%" stopColor="#8F3E1D" />
           </linearGradient>
         </defs>
         <g transform="translate(66,66) rotate(-90)">
-          <circle r={R} fill="none" stroke="#1F2532" strokeWidth="10" />
+          <circle r={R} fill="none" stroke="#E4DDD2" strokeWidth="10" />
           <circle
             r={R}
             fill="none"
@@ -76,10 +76,10 @@ function FavorGauge({ avg }: { avg: number }) {
             style={{ transition: 'stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)' }}
           />
         </g>
-        <text x="66" y="62" textAnchor="middle" fontSize="26" fontWeight="700" fill="#E8ECF3">
+        <text x="66" y="62" textAnchor="middle" fontSize="26" fontWeight="700" fill="#1C1917">
           <tspan ref={numRef}>0</tspan>
         </text>
-        <text x="66" y="82" textAnchor="middle" fontSize="10" fill="#5A6478">
+        <text x="66" y="82" textAnchor="middle" fontSize="10" fill="#78716C">
           平均好感度
         </text>
       </svg>
@@ -242,7 +242,7 @@ export default function Dashboard() {
                   >
                     <Avatar id={f.id} name={f.name} size={36} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm truncate group-hover:text-white transition-colors">
+                      <p className="text-sm truncate group-hover:text-brand-600 transition-colors">
                         {f.name}
                         {f.remark && <span className="text-fog-500 ml-1.5 text-xs">{f.remark}</span>}
                       </p>

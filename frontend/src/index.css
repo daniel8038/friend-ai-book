@@ -5,14 +5,18 @@
 /* ==================== 全局基础样式 ==================== */
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     @apply bg-ink-950 text-fog-900 antialiased;
     font-feature-settings: 'tnum'; /* 等宽数字，统计数字不跳动 */
   }
+  h1 {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    letter-spacing: -0.02em;
+  }
   ::selection {
-    @apply bg-brand-500/30 text-white;
+    @apply bg-brand-500/20 text-fog-900;
   }
 
   /* 深色细滚动条 */
@@ -35,11 +39,10 @@
   select,
   textarea {
     @apply bg-transparent;
-    color-scheme: dark;
+    color-scheme: light;
   }
   input[type='date']::-webkit-calendar-picker-indicator,
   input[type='datetime-local']::-webkit-calendar-picker-indicator {
-    filter: invert(0.7);
     cursor: pointer;
   }
 }
@@ -48,26 +51,26 @@
 @layer components {
   /* 卡片容器 */
   .fb-card {
-    @apply bg-ink-800/80 border border-ink-700/60 rounded-2xl shadow-card backdrop-blur-sm;
+    @apply bg-white border border-ink-700 rounded-2xl shadow-card;
   }
   /* 主输入框 */
   .fb-input {
-    @apply w-full h-10 px-3 rounded-xl bg-ink-900/80 border border-ink-600/70 text-fog-900
+    @apply w-full h-10 px-3 rounded-xl bg-white border border-ink-600 text-fog-900
       placeholder:text-fog-300 text-sm outline-none transition-all duration-200
-      focus:border-brand-500/70 focus:ring-2 focus:ring-brand-500/20;
+      focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15;
   }
   /* 主按钮 */
   .fb-btn-primary {
     @apply inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl text-sm font-medium
-      bg-gradient-to-r from-brand-500 to-brand-600 text-white
-      transition-all duration-200 hover:shadow-glow hover:brightness-110
+      bg-brand-600 text-white
+      transition-all duration-200 hover:bg-brand-500
       active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none;
   }
   /* 次按钮 */
   .fb-btn-ghost {
     @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-sm font-medium
-      bg-ink-700/50 border border-ink-600/60 text-fog-700
-      transition-all duration-200 hover:border-fog-300/40 hover:text-fog-900
+      bg-white border border-ink-600 text-fog-700
+      transition-all duration-200 hover:border-fog-500 hover:text-fog-900
       active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none;
   }
   /* 危险按钮 */
@@ -101,7 +104,7 @@
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.04) 50%,
+    rgba(28, 25, 23, 0.05) 50%,
     transparent 100%
   );
   background-size: 400px 100%;
