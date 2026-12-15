@@ -55,12 +55,15 @@ Client ── HTTP / SSE ──▶ Middleware ──▶ Handler ──▶ Servic
 ```bash
 # 后端
 cd backend
-# 配置 configs/config.yaml
+cp .env.example .env   # 填 APP_ENV、JWT_SECRET、MYSQL_PASSWORD、OPENAI_API_KEY
+# config.yaml：非敏感默认 + 密钥占位；.env / 环境变量覆盖
+# APP_ENV=local|dev|beta|prod → Gin mode / 日志；prod 关闭 Swagger
 go mod download && go run cmd/server/main.go
 
 # 前端
 cd frontend && npm install && npm run dev
 ```
+
 
 | | |
 |--|--|

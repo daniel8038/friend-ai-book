@@ -1,8 +1,11 @@
 package config
 
 import (
+	"os"
 	"strconv"
+	"strings"
 
+	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
 
@@ -69,6 +72,7 @@ type RateLimitConfig struct {
 	LimitPerMinute int  `mapstructure:"limit_per_minute"`
 }
 type Config struct {
+	AppEnv    string          `mapstructure:"-"` // 来自 APP_ENV，不进 yaml
 	Server    ServerConfig    `mapstructure:"server"`
 	Log       LogConfig       `mapstructure:"log"`
 	Mysql     MysqlConfig     `mapstructure:"mysql"`
@@ -79,20 +83,62 @@ type Config struct {
 }
 
 func LoadConfig(path string) (*Config, error) {
-	viper.SetConfigFile((path)) // 设置配置文件路径
-	viper.AutomaticEnv()        // 自动加载环境变量
+	// 本机 .env（不存在则忽略）；部署则直接用进程环境变量
+	_ = godotenv.Load()
 
-	// 读取LoadConfig
-	if err := viper.ReadInConfig(); err != nil {
+	v := viper.New()
+	v.SetConfigFile(path)
+	BindEnvVars(v)
+
+	if err := v.ReadInConfig(); err != nil {
 		return nil, err
 	}
-	// 判断错误
 	var cfg Config
-	// 返回
-	if err := viper.Unmarshal(&cfg); err != nil {
+	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, err
 	}
+	cfg.AppEnv = normalizeAppEnv(os.Getenv("APP_ENV"))
+	applyAppEnvProfile(&cfg)
 	return &cfg, nil
+}
+
+// BindEnvVars 让环境变量能覆盖 yaml 嵌套键。
+// yaml 里需有对应键（可为 ""）；约定 mysql.host → MYSQL_HOST。
+func BindEnvVars(v *viper.Viper) {
+	v.SetEnvKeyReplacer(strings.NewReplacer("-", "_", ".", "_"))
+	v.AutomaticEnv()
+}
+
+func normalizeAppEnv(raw string) string {
+	env := strings.ToLower(strings.TrimSpace(raw))
+	if env == "" {
+		return "local"
+	}
+	return env
+}
+
+// applyAppEnvProfile：未显式设置 SERVER_MODE / LOG_LEVEL 时，按 APP_ENV 套默认行为。
+func applyAppEnvProfile(cfg *Config) {
+	switch cfg.AppEnv {
+	case "prod", "beta":
+		if os.Getenv("SERVER_MODE") == "" {
+			cfg.Server.Mode = "release"
+		}
+		if os.Getenv("LOG_LEVEL") == "" {
+			cfg.Log.Level = "info"
+		}
+	default: // local / dev
+		if os.Getenv("SERVER_MODE") == "" && cfg.Server.Mode == "" {
+			cfg.Server.Mode = "debug"
+		}
+		if os.Getenv("LOG_LEVEL") == "" && cfg.Log.Level == "" {
+			cfg.Log.Level = "debug"
+		}
+	}
+}
+
+func (c *Config) IsProd() bool {
+	return c.AppEnv == "prod"
 }
 
 // mapstructure 是一个 Go 库（github.com/mitchellh/mapstructure），作用是：把 map[string]any 这类“键值数据”映射进结构体。

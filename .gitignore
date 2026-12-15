@@ -1,5 +1,6 @@
-# ===== 敏感配置：真实密码/密钥（仓库只保留 config_example.yaml 模板）=====
+# ===== 敏感配置 =====
 backend/configs/config.yaml
+backend/.env
 
 # ===== 私有教学文档（docs/ 不开源）=====
 docs/*

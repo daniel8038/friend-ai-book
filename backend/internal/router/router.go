@@ -29,8 +29,10 @@ func Setup(container *initialize.Container, rdb *redis.Client, logger *zap.Logge
 		response.OK(c, gin.H{"status": "ok"})
 	})
 
-	// ===== Swagger 文档 =====
-	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	// ===== Swagger：非 prod 开放 =====
+	if !cfg.IsProd() {
+		r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
 
 	app := r.Group("/api/v1")
 	// 限流：每 IP 每路径每分钟 N 次（可配置开关）

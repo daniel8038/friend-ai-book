@@ -20,20 +20,25 @@ import (
 	"log"
 	"strconv"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
 	_ "book/docs" // Swagger 文档（make swag 重新生成）
 )
 
 func main() {
-	// 初始化Config
+	// APP_ENV=local|dev|beta|prod；密钥等仍由 .env / 环境变量覆盖 yaml
 	cfg, err := config.LoadConfig("configs/config.yaml")
 	if err != nil {
 		log.Fatalf("加载配置文件失败: %v", err)
 	}
+	if cfg.Server.Mode != "" {
+		gin.SetMode(cfg.Server.Mode)
+	}
 
 	// 初始化日志
 	applogger := logger.InitLogger(cfg)
+	applogger.Info("配置已加载", zap.String("app_env", cfg.AppEnv), zap.String("gin_mode", cfg.Server.Mode))
 
 	// 初始化数据库main
 	db, err := initialize.InitDB(&cfg.Mysql)
