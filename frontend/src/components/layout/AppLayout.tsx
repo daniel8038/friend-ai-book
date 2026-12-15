@@ -170,8 +170,8 @@ export default function AppLayout() {
           </div>
         </header>
 
-        {/* 页面容器 */}
-        <div className="flex-1 px-8 py-7 overflow-x-hidden">
+        {/* 页面容器：loading 只占内容区，不动侧栏 */}
+        <div className="flex-1 px-8 py-7 overflow-x-hidden relative">
           <Outlet />
         </div>
       </main>

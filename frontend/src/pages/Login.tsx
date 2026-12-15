@@ -29,11 +29,19 @@ export default function Login() {
   const brandRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
 
-  /** 品牌区入场 + 光斑无限漂浮 */
+  /** 品牌区入场 + 光斑无限漂浮；表单单独入场，避免 context revert 把表单卡在 opacity:0 */
   useEffect(() => {
     if (prefersReducedMotion()) return
+
+    const formTween = formRef.current
+      ? gsap.fromTo(
+          formRef.current,
+          { opacity: 0, x: 30 },
+          { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out', delay: 0.15, clearProps: 'transform' },
+        )
+      : null
+
     const ctx = gsap.context(() => {
-      // 光斑漂浮（低振幅正弦感）
       gsap.to('[data-orb="1"]', {
         y: 'random(-30, 30)',
         x: 'random(-20, 20)',
@@ -51,7 +59,6 @@ export default function Login() {
         ease: 'sine.inOut',
         delay: 0.5,
       })
-      // 温度徽标交错浮动
       gsap.to('[data-temp-chip]', {
         y: -8,
         duration: 1.8,
@@ -60,14 +67,13 @@ export default function Login() {
         ease: 'sine.inOut',
         stagger: 0.25,
       })
-      // 表单入场
-      gsap.fromTo(
-        formRef.current,
-        { opacity: 0, x: 30 },
-        { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out', delay: 0.15 },
-      )
     }, brandRef)
-    return () => ctx.revert()
+
+    return () => {
+      formTween?.kill()
+      if (formRef.current) gsap.set(formRef.current, { clearProps: 'opacity,transform' })
+      ctx.revert()
+    }
   }, [])
 
   /** 切换登录/注册：表单轻微过场 */

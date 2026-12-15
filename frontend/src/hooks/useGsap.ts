@@ -14,7 +14,7 @@ export function prefersReducedMotion(): boolean {
 
 /**
  * 页面进入动画：容器整体淡入上移，子元素 [data-stagger] 依次入场。
- * 用法：给页面根元素绑定 ref 并加 class="page-enter"
+ * 用法：给页面根元素绑定 ref（可加 className="page-enter" 作标记）
  */
 export function usePageEnter<T extends HTMLElement>(deps: unknown[] = []): RefObject<T> {
   const ref = useRef<T>(null)
@@ -22,16 +22,24 @@ export function usePageEnter<T extends HTMLElement>(deps: unknown[] = []): RefOb
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    if (prefersReducedMotion()) {
-      gsap.set(el, { opacity: 1, y: 0 })
-      return
-    }
+    if (prefersReducedMotion()) return
+
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      tl.to(el, { opacity: 1, y: 0, duration: 0.45 })
+      // fromTo：结束后内容保持可见；revert 时清掉内联样式，避免残留 opacity:0
+      tl.fromTo(
+        el,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform' },
+      )
       const items = el.querySelectorAll('[data-stagger]')
       if (items.length > 0) {
-        tl.from(items, { opacity: 0, y: 16, duration: 0.4, stagger: 0.06 }, '-=0.2')
+        tl.fromTo(
+          items,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.06, clearProps: 'transform' },
+          '-=0.2',
+        )
       }
     }, ref)
     return () => ctx.revert()

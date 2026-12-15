@@ -34,33 +34,44 @@ function PageFallback() {
   )
 }
 
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PageFallback />}>{children}</Suspense>
+}
+
 export default function App() {
   return (
     <>
-      <Suspense fallback={<PageFallback />}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
+      <Routes>
+        {/* 登录单独 Suspense，避免整页只剩背景 */}
+        <Route
+          path="/login"
+          element={
+            <Lazy>
+              <Login />
+            </Lazy>
+          }
+        />
 
-          <Route
-            element={
-              <RequireAuth>
-                <AppLayout />
-              </RequireAuth>
-            }
-          >
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/friends" element={<Friends />} />
-            <Route path="/friends/:id" element={<FriendDetail />} />
-            <Route path="/interactions" element={<Interactions />} />
-            <Route path="/reminders" element={<Reminders />} />
-            <Route path="/stats" element={<Stats />} />
-            <Route path="/ai" element={<AIChat />} />
-            <Route path="/profile" element={<Profile />} />
-          </Route>
+        {/* 布局常驻；懒加载只发生在 Outlet 内，侧边栏不会被 loading 盖住 */}
+        <Route
+          element={
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          }
+        >
+          <Route path="/dashboard" element={<Lazy><Dashboard /></Lazy>} />
+          <Route path="/friends" element={<Lazy><Friends /></Lazy>} />
+          <Route path="/friends/:id" element={<Lazy><FriendDetail /></Lazy>} />
+          <Route path="/interactions" element={<Lazy><Interactions /></Lazy>} />
+          <Route path="/reminders" element={<Lazy><Reminders /></Lazy>} />
+          <Route path="/stats" element={<Lazy><Stats /></Lazy>} />
+          <Route path="/ai" element={<Lazy><AIChat /></Lazy>} />
+          <Route path="/profile" element={<Lazy><Profile /></Lazy>} />
+        </Route>
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </Suspense>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
 
       <ToastHost />
     </>
