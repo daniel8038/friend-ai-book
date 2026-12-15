@@ -1,0 +1,70 @@
+# ============================================================
+# 发版记账（学习向，对齐 Uniswap「Tag and release」思路）
+#
+# 你本地要做的：
+#   1. 改 VERSION 里的版本号（例如 v0.1.0 → v0.1.1）
+#   2. 按需改 RELEASE 发版说明
+#   3. 提交并推到 main（或经 PR 合入）
+#
+# CI 自动做的：
+#   读 VERSION → 打同名 Git Tag → 创建 GitHub Release 页面
+#
+# 不会：自动部署到你的服务器（生产上线仍要人点 / 另写部署流程）
+#
+# 为何用 paths 限制？
+#   Uniswap 是每次推 main 都跑；若 VERSION 没变，容易重复打同一 tag 失败。
+#   学习项目改为：只有 VERSION / RELEASE 变了才发版，更干净。
+# ============================================================
+name: Tag and release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - RELEASE
+      - .github/workflows/tag_and_release.yml
+
+# 打 tag、建 Release 需要写仓库权限
+permissions:
+  contents: write
+
+jobs:
+  tag-and-release:
+    name: Tag and GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 读仓库根目录 VERSION（你手动维护的那一行，如 v0.1.0）
+      - name: Read VERSION
+        id: version
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          echo "value=$V" >> "$GITHUB_OUTPUT"
+          echo "本次版本: $V"
+
+      # 若该 tag 已存在就跳过，避免重复发版报错
+      - name: Check tag not exists
+        id: check
+        run: |
+          V="${{ steps.version.outputs.value }}"
+          if git ls-remote --tags origin "refs/tags/$V" | grep -q "$V"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $V 已存在，跳过"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 创建 GitHub Release；action 会同时创建对应 tag
+      - name: Create GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.value }}
+          name: Release ${{ steps.version.outputs.value }}
+          body_path: RELEASE
+          # 需要 permissions.contents: write；默认可用 GITHUB_TOKEN
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

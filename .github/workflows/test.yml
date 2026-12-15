@@ -1,56 +1,78 @@
-# 前后端同仓：拆成两个 job，各进各的目录跑
-name: CI
+# ============================================================
+# CI（持续集成）：代码推上来之后自动做检查，不负责部署到服务器
+# 前后端在同一个仓库 → 拆成两个 job，各自进 backend/、frontend/ 跑
+# 两个 job 默认并行；有一个失败，整个 workflow 就算失败（PR 上会显示红叉）
+# ============================================================
+name: CI   # 在 GitHub Actions 页面上显示的名称
 
+# ---------- 什么时候触发 ----------
 on:
   push:
-    branches: [main]
+    branches: [main]          # 有人往 main 推代码就跑
   pull_request:
-    branches: [main]
-    # 不要只写 opened：改 PR 再 push 时也要重新跑（默认含 synchronize）
+    branches: [main]          # 向 main 提 PR 也跑（含 opened / synchronize 等）
+    # 不要写成 types: [opened]：那样只有「新建 PR」跑一次，后续再 push 不会重跑
 
+# ---------- 具体任务 ----------
 jobs:
+  # ========== Job 1：后端 Go ==========
   backend:
-    name: Backend (Go)
-    runs-on: ubuntu-latest
+    name: Backend (Go)        # Job 在界面上的显示名
+    runs-on: ubuntu-latest    # 用 GitHub 提供的 Ubuntu 虚拟机（不是你自己的电脑）
+
+    # 本 job 里所有 run 命令的默认工作目录 = 仓库里的 backend/
     defaults:
       run:
         working-directory: backend
+
     steps:
+      # ① 把当前提交的代码下载到虚拟机（不做这一步后面没有源码）
       - uses: actions/checkout@v4
 
+      # ② 安装 Go；版本跟 backend/go.mod 里写的一致
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
+          # 缓存 go.sum 对应的依赖，下次 CI 少下载
           cache-dependency-path: backend/go.sum
 
+      # ③ 静态检查：能发现一些「能编译但可疑」的问题
       - name: Vet
         run: go vet ./...
 
+      # ④ 编译通过 = 依赖和代码至少能连成一个可执行文件
       - name: Build
         run: go build -o /tmp/book-server ./cmd/server
 
-      # 有测试后再打开：
+      # 以后写了 *_test.go 再打开：
       # - name: Test
       #   run: go test ./...
 
+  # ========== Job 2：前端 Node ==========
   frontend:
     name: Frontend (Node)
     runs-on: ubuntu-latest
+
+    # 本 job 的命令都在 frontend/ 下执行
     defaults:
       run:
         working-directory: frontend
+
     steps:
       - uses: actions/checkout@v4
 
+      # 安装 Node；cache npm 依赖加速
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # npm ci：按 lock 文件干净安装（CI 里比 npm install 更可复现）
       - name: Install
         run: npm ci
 
-      # 前端没有 test 脚本，用 build 当门禁（含 tsc）
+      # package.json 里没有 test 脚本，用 build 当门禁
+      # build 会跑 tsc + vite build，类型错误也会在这里暴露
       - name: Build
         run: npm run build

@@ -1,0 +1,4 @@
+## v0.1.0
+
+- 初始可发版基线：后端 Go API + 前端 React
+- CI：前后端分 job 检查（vet/build、npm build）
