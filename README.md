@@ -18,8 +18,14 @@ Handler → Service → Repository，依赖容器统一注入。HTTP 接口、Ei
 **定时任务**  
 定时刷新关系温度、生成生日等提醒，与提醒查询 API 配合。
 
+**日志脱敏**  
+请求日志只采集 JSON body，单条有长度上限。`password`、`token`、`api_key`、手机号、证件号等字段写入日志前替换为 `***`，超大 body 只记长度，不把原文打进去。
+
+**容器化一键部署**  
+多阶段 Dockerfile 编译静态二进制。`backend/Makefile` 用一条命令构建并后台启动 app、MySQL、Redis；密钥走 `.env`，不写进 compose。
+
 **工程化**  
-JWT 鉴权、统一响应与错误码、Swagger；请求日志仅采集 JSON、限长并脱敏敏感字段；GitHub Actions 做前后端 CI，基于 `VERSION` 自动打 Tag / Release。
+JWT 鉴权、统一响应与错误码、Swagger；GitHub Actions 做前后端 CI，基于 `VERSION` 自动打 Tag / Release。
 
 ```
 Client ── HTTP / SSE ──▶ Middleware ──▶ Handler ──▶ Service ──▶ Repository ──▶ MySQL
@@ -31,7 +37,7 @@ Client ── HTTP / SSE ──▶ Middleware ──▶ Handler ──▶ Servic
 
 ## 技术栈
 
-**后端：** Go · Gin · GORM · MySQL · Redis · JWT · Viper · Zap · Eino · Cron · Swagger  
+**后端：** Go · Gin · GORM · MySQL · Redis · JWT · Viper · Zap · Eino · Cron · Swagger
 
 **前端：** React · TypeScript · Vite · TailwindCSS · Zustand · React Query
 
@@ -53,23 +59,27 @@ Client ── HTTP / SSE ──▶ Middleware ──▶ Handler ──▶ Servic
 ### 快速开始
 
 ```bash
-# 后端
+# 本机直接跑后端
 cd backend
 cp .env.example .env   # 填 APP_ENV、JWT_SECRET、MYSQL_PASSWORD、OPENAI_API_KEY
 # config.yaml：非敏感默认 + 密钥占位；.env / 环境变量覆盖
 # APP_ENV=local|dev|beta|prod → Gin mode / 日志；prod 关闭 Swagger
 go mod download && go run cmd/server/main.go
 
+# 一键容器（在 backend 目录）
+make docker-up       # 构建并后台启动 app + MySQL + Redis
+make docker-logs     # 看 app 日志
+make docker-down     # 停掉容器，数据卷保留
+
 # 前端
 cd frontend && npm install && npm run dev
 ```
 
-
-| | |
-|--|--|
-| API | `http://localhost:8080` |
+|         |                                            |
+| ------- | ------------------------------------------ |
+| API     | `http://localhost:8080`                    |
 | Swagger | `http://localhost:8080/swagger/index.html` |
-| 前端 | `http://localhost:5173` |
+| 前端    | `http://localhost:5173`                    |
 
 需要：Go 1.23+ · MySQL 8 · Redis 7 · Node.js 18+
 
