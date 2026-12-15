@@ -1,5 +1,4 @@
-# ===== 敏感配置 =====
-backend/configs/config.yaml
+# ===== 敏感配置（config.yaml 仅占位，可进仓；真实密钥只在 .env）=====
 backend/.env
 
 # ===== 私有教学文档（docs/ 不开源）=====

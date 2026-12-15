@@ -1,0 +1,35 @@
+# 非敏感默认；密钥见同目录上级 .env（JWT_SECRET / MYSQL_PASSWORD / OPENAI_API_KEY）
+server:
+  port: 8080
+  mode: debug
+jwt:
+  secret: "" # JWT_SECRET
+  issuer: book-jwt-issuer
+  expire_hours: 24
+mysql:
+  host: 127.0.0.1
+  port: 3306
+  username: root
+  password: "" # MYSQL_PASSWORD
+  database: book
+  charset: utf8mb4
+  max_idle_conns: 10
+  max_open_conns: 100
+  log_level: info
+openai:
+  api_key: "" # OPENAI_API_KEY
+  base_url: "https://ws-bxlezba1403dspx3.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+  model: "qwen-flash"
+redis:
+  host: 127.0.0.1
+  port: 6379
+  password: "" # REDIS_PASSWORD
+  db: 0
+  pool_size: 10
+rate_limit:
+  enabled: true
+  limit_per_minute: 60
+log:
+  level: debug
+  encoding: json
+  output: stdout
