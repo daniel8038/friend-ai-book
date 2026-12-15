@@ -22,7 +22,7 @@ func Setup(container *initialize.Container, rdb *redis.Client, logger *zap.Logge
 
 	r.Use(gin.Recovery())
 	r.Use(middleware.Logger(logger))
-	// r.Use(middleware.Cors()) // 仅当前端直连 8080（非 Vite 代理）时需要
+	r.Use(middleware.Cors()) // 前端（Vite/Vercel）直连 8080 时需要
 
 	// ===== 健康检查（Docker / K8s 探活用，不限流）=====
 	r.GET("/health", func(c *gin.Context) {

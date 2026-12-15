@@ -13,7 +13,7 @@ func Cors() gin.HandlerFunc {
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
 		// 暴露限流响应头，便于前端感知限流状态
 		c.Header("Access-Control-Expose-Headers", "X-RateLimit-Limit, X-RateLimit-Remaining")
-		c.Header("Access-Control-Allow-Credentials", "true")
+		// 注意：Allow-Origin 为 * 时不能再带 Allow-Credentials，否则浏览器会拒
 		c.Header("Access-Control-Max-Age", "86400") // 预检请求缓存 24 小时
 
 		// 预检请求直接放行
